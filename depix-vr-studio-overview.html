@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Depix VR Studio — Product & Architecture Overview</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400&display=swap');
+  :root {
+    --bg: #0A0A0A; --bg2: #141414; --bg3: #1E1E1E;
+    --accent: #6C63FF; --accent2: #4ECDC4;
+    --text: #FFFFFF; --text2: #A0A0A0; --text3: #666666;
+    --border: #2A2A2A;
+    --error: #FF4757; --warning: #FFA502; --success: #2ED573;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; }
+
+  /* Header */
+  .hdr { padding:36px 48px 28px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+  .logo { font-size:26px; font-weight:700; letter-spacing:.2em; }
+  .logo span { color:var(--accent); font-size:13px; font-weight:500; letter-spacing:.1em; margin-left:8px; padding:2px 8px; border:1px solid var(--accent); border-radius:4px; vertical-align:middle; }
+  .hdr-sub { color:var(--text2); font-size:13px; }
+
+  /* Nav */
+  .nav { display:flex; gap:6px; padding:16px 48px; border-bottom:1px solid var(--border); background:var(--bg2); overflow-x:auto; }
+  .nav button { background:var(--bg3); color:var(--text2); border:1px solid var(--border); padding:9px 18px; border-radius:8px; font-family:'Inter',sans-serif; font-size:12px; font-weight:500; cursor:pointer; white-space:nowrap; transition:all .2s; }
+  .nav button:hover { border-color:var(--accent); color:var(--text); }
+  .nav button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  /* Content */
+  .wrap { padding:36px 48px; max-width:1360px; margin:0 auto; }
+  .sec { display:none; } .sec.on { display:block; }
+  .sec-t { font-size:30px; font-weight:700; margin-bottom:6px; }
+  .sec-st { font-size:15px; color:var(--text2); margin-bottom:32px; line-height:1.6; }
+
+  /* Stats */
+  .stats { display:flex; gap:16px; margin:24px 0; flex-wrap:wrap; }
+  .stat { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:16px 20px; flex:1; min-width:130px; }
+  .stat-v { font-size:26px; font-weight:700; color:var(--accent); }
+  .stat-v.g { color:var(--success); } .stat-v.t { color:var(--accent2); } .stat-v.o { color:var(--warning); }
+  .stat-l { font-size:11px; color:var(--text3); margin-top:4px; text-transform:uppercase; letter-spacing:.05em; }
+
+  /* Feature grid */
+  .fg { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin-top:20px; }
+  .fc { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:18px; display:flex; gap:14px; align-items:flex-start; transition:all .2s; }
+  .fc:hover { border-color:var(--accent); }
+  .fi { font-size:26px; flex-shrink:0; width:42px; height:42px; display:flex; align-items:center; justify-content:center; background:var(--bg3); border-radius:8px; }
+  .fc h4 { font-size:13px; font-weight:600; margin-bottom:3px; }
+  .fc p { font-size:12px; color:var(--text2); line-height:1.5; }
+
+  /* Flow diagram */
+  .fd { display:flex; flex-direction:column; }
+  .fs { display:flex; align-items:flex-start; gap:20px; }
+  .fsc { display:flex; flex-direction:column; align-items:center; min-width:52px; }
+  .fn { width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; flex-shrink:0; z-index:2; }
+  .fn.dv { background:var(--accent); color:#fff; }
+  .fn.cl { background:var(--accent2); color:var(--bg); }
+  .fn.ai { background:var(--warning); color:var(--bg); }
+  .fn.us { background:var(--success); color:var(--bg); }
+  .fn.nw { background:#FF6B6B; color:#fff; }
+  .fl { width:2px; height:32px; background:var(--border); }
+  .fk { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:16px 20px; flex:1; transition:all .2s; }
+  .fk:hover { border-color:var(--accent); transform:translateX(3px); }
+  .fk h3 { font-size:14px; font-weight:600; margin-bottom:4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .fk p { font-size:13px; color:var(--text2); line-height:1.5; }
+  .badge { font-size:10px; font-weight:600; padding:2px 7px; border-radius:4px; letter-spacing:.04em; }
+  .b-q { background:rgba(108,99,255,.2); color:var(--accent); }
+  .b-c { background:rgba(78,205,196,.2); color:var(--accent2); }
+  .b-a { background:rgba(255,165,2,.2); color:var(--warning); }
+  .b-p { background:rgba(255,107,107,.2); color:#FF6B6B; }
+  .b-u { background:rgba(46,213,115,.2); color:var(--success); }
+  .tt { display:inline-block; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--text3); background:var(--bg3); padding:2px 5px; border-radius:3px; margin-top:6px; margin-right:3px; }
+
+  /* System diagram */
+  .sd { background:var(--bg2); border:1px solid var(--border); border-radius:14px; padding:32px; margin-top:24px; position:relative; overflow:hidden; }
+  .sd::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--accent),var(--accent2),var(--warning),var(--success)); }
+  .sr { display:flex; align-items:center; justify-content:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .sr:last-child { margin-bottom:0; }
+  .sb { padding:12px 16px; border-radius:8px; font-size:12px; font-weight:500; text-align:center; min-width:120px; border:1px solid; }
+  .sb.q { background:rgba(108,99,255,.1); border-color:rgba(108,99,255,.3); color:var(--accent); }
+  .sb.p { background:rgba(255,107,107,.1); border-color:rgba(255,107,107,.3); color:#FF6B6B; }
+  .sb.d { background:rgba(78,205,196,.1); border-color:rgba(78,205,196,.3); color:var(--accent2); }
+  .sb.a { background:rgba(255,165,2,.1); border-color:rgba(255,165,2,.3); color:var(--warning); }
+  .sb.s { background:rgba(46,213,115,.1); border-color:rgba(46,213,115,.3); color:var(--success); }
+  .sb small { display:block; font-size:10px; color:var(--text3); margin-top:3px; font-weight:400; }
+  .sa { color:var(--text3); font-size:18px; min-width:24px; text-align:center; }
+  .sa.dn { display:flex; align-items:center; justify-content:center; margin:0 auto; height:24px; }
+  .sl { font-size:10px; color:var(--text3); text-align:center; margin-bottom:8px; text-transform:uppercase; letter-spacing:.14em; font-weight:600; }
+  .sdv { border:none; border-top:1px dashed var(--border); margin:20px 0; }
+
+  /* Arch grid */
+  .ag { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:24px; }
+  .ac { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:20px; transition:all .2s; }
+  .ac:hover { border-color:var(--accent); transform:translateY(-2px); }
+  .ac-i { font-size:28px; margin-bottom:10px; }
+  .ac h3 { font-size:15px; font-weight:600; margin-bottom:6px; }
+  .ac p { font-size:12px; color:var(--text2); line-height:1.5; }
+  .ac .tl { margin-top:10px; font-size:11px; color:var(--text3); font-family:'JetBrains Mono',monospace; }
+
+  /* Journey */
+  .journey { display:flex; gap:0; align-items:stretch; margin:24px 0; }
+  .jstep { flex:1; position:relative; text-align:center; padding:24px 16px 20px; }
+  .jstep::after { content:''; position:absolute; top:50%; right:0; transform:translateY(-50%); width:0; height:0; border-top:12px solid transparent; border-bottom:12px solid transparent; border-left:14px solid var(--border); z-index:2; }
+  .jstep:last-child::after { display:none; }
+  .jnum { width:36px; height:36px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; margin-bottom:10px; }
+  .jstep:nth-child(1) .jnum { background:var(--accent2); color:var(--bg); }
+  .jstep:nth-child(2) .jnum { background:var(--accent); color:#fff; }
+  .jstep:nth-child(3) .jnum { background:var(--warning); color:var(--bg); }
+  .jstep:nth-child(4) .jnum { background:#FF6B6B; color:#fff; }
+  .jstep:nth-child(5) .jnum { background:var(--success); color:var(--bg); }
+  .jstep h4 { font-size:13px; font-weight:600; margin-bottom:4px; }
+  .jstep p { font-size:11px; color:var(--text2); line-height:1.4; }
+
+  /* Callout */
+  .callout { background:var(--bg2); border:1px solid var(--accent); border-radius:12px; padding:20px 24px; margin:24px 0; }
+  .callout h3 { font-size:15px; font-weight:600; margin-bottom:8px; color:var(--accent); }
+  .callout p { font-size:13px; color:var(--text2); line-height:1.6; }
+  .callout strong { color:var(--text); }
+
+  /* Timeline bar */
+  .tbar { display:flex; gap:4px; margin-top:20px; }
+  .tbar > div { border-radius:8px; padding:14px 10px; text-align:center; }
+  .tbar .t1 { flex:3; background:var(--accent); }
+  .tbar .t2 { flex:2; background:var(--accent2); color:var(--bg); }
+  .tbar .t3 { flex:1; background:var(--success); color:var(--bg); }
+  .tbar div span { display:block; font-size:12px; font-weight:600; }
+  .tbar div small { display:block; font-size:10px; opacity:.7; margin-top:3px; }
+
+  /* Footer */
+  .ftr { padding:24px 48px; border-top:1px solid var(--border); text-align:center; color:var(--text3); font-size:12px; margin-top:48px; }
+
+  @media(max-width:900px) {
+    .hdr,.nav,.wrap,.ftr { padding-left:16px; padding-right:16px; }
+    .fg,.ag { grid-template-columns:1fr; }
+    .sr { flex-direction:column; }
+    .journey { flex-direction:column; gap:4px; }
+    .jstep::after { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div><div class="logo">DEPIX <span>VR STUDIO</span></div></div>
+  <div class="hdr-sub">Product Overview & System Architecture</div>
+</div>
+
+<div class="nav">
+  <button class="on" onclick="go('overview')">Overview</button>
+  <button onclick="go('journey')">The Simple Journey</button>
+  <button onclick="go('arch')">System Architecture</button>
+  <button onclick="go('auth')">1. Login</button>
+  <button onclick="go('editing')">2. Editing</button>
+  <button onclick="go('sync')">3. How Sync Works</button>
+  <button onclick="go('multi')">4. Multi-User</button>
+  <button onclick="go('measure')">5. Scale & Measure</button>
+  <button onclick="go('camera')">6. Camera → AI Render</button>
+  <button onclick="go('hdr')">7. HDR & Gallery</button>
+  <button onclick="go('export')">8. Export</button>
+  <button onclick="go('timeline')">Timeline & Cost</button>
+</div>
+
+<div class="wrap">
+
+<!-- ==================== OVERVIEW ==================== -->
+<div class="sec on" id="overview">
+  <div class="sec-t">Product Overview</div>
+  <div class="sec-st">Depix VR Studio lets designers edit parametric 3D models in virtual reality using their bare hands. It connects directly to the existing Depix cloud platform — there's no import/export step. It works like Google Docs: the VR app and the web app edit the same model, in real-time.</div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-v g">£0</div><div class="stat-l">Total cost</div></div>
+    <div class="stat"><div class="stat-v t">1 week</div><div class="stat-l">Build time</div></div>
+    <div class="stat"><div class="stat-v">90fps</div><div class="stat-l">Performance</div></div>
+    <div class="stat"><div class="stat-v o">8</div><div class="stat-l">Co-editors</div></div>
+  </div>
+
+  <div class="fg">
+    <div class="fc"><div class="fi">✋</div><div><h4>Hand tracking + controllers</h4><p>Pinch-grab control points with bare hands or use Touch Plus controllers for scaling and precision</p></div></div>
+    <div class="fc"><div class="fi">👥</div><div><h4>Multi-user collaboration</h4><p>Up to 8 designers in the same workspace with spatial voice chat</p></div></div>
+    <div class="fc"><div class="fi">📐</div><div><h4>Measurement & scale</h4><p>Place points between wheel centers, set known dimensions, auto-scale to 1:1</p></div></div>
+    <div class="fc"><div class="fi">📸</div><div><h4>VR camera → AI render</h4><p>Capture any angle, get a photorealistic AI-rendered image back in seconds</p></div></div>
+    <div class="fc"><div class="fi">🌅</div><div><h4>HDR environments</h4><p>Import 360° HDR images from Design Lab as the VR skybox</p></div></div>
+    <div class="fc"><div class="fi">🖼️</div><div><h4>Image gallery</h4><p>View project images as floating panels — mood boards in VR</p></div></div>
+    <div class="fc"><div class="fi">✏️</div><div><h4>Feature line editing</h4><p>Drag characteristic lines and adjust edge sharpness for automotive design</p></div></div>
+    <div class="fc"><div class="fi">📦</div><div><h4>STEP / USD / GLB export</h4><p>Production-ready CAD files for SolidWorks, CATIA, Blender, Maya</p></div></div>
+  </div>
+</div>
+
+<!-- ==================== THE SIMPLE JOURNEY ==================== -->
+<div class="sec" id="journey">
+  <div class="sec-t">The Simple Journey</div>
+  <div class="sec-st">Five steps. No import/export. The VR app edits the same cloud model directly — like Google Docs for 3D.</div>
+
+  <div class="journey">
+    <div class="jstep"><div class="jnum">1</div><h4>Create on web</h4><p>Designer generates or imports a 3D model in Product Shape on depix.ai</p></div>
+    <div class="jstep"><div class="jnum">2</div><h4>Put on headset</h4><p>Open Depix VR Studio on Quest 3. Log in with a code on your phone. See your projects.</p></div>
+    <div class="jstep"><div class="jnum">3</div><h4>Edit in VR</h4><p>Tap a model. It loads in VR. Grab surfaces with your hands. Reshape. Measure. Capture renders.</p></div>
+    <div class="jstep"><div class="jnum">4</div><h4>Auto-synced</h4><p>Every edit writes back to the cloud instantly. No save button needed. Colleagues see changes live.</p></div>
+    <div class="jstep"><div class="jnum">5</div><h4>Export to CAD</h4><p>Back on the web, export as STEP for engineering or USD for DCC tools. Done.</p></div>
+  </div>
+
+  <div class="callout">
+    <h3>Why there's no "send to VR" or "import from VR" step</h3>
+    <p>The model lives in the cloud as a lightweight <strong>control cage</strong> — just vertex positions and face connections (~50KB of data). Both the web app and the VR app read and write this same record via the same API. When you open a model in VR, the Quest 3 downloads the control cage and generates the smooth surface locally on its GPU. When you edit in VR, the app writes vertex changes back to the same database record. There is no file transfer, no format conversion, no sync delay. <strong>It's one model, two views.</strong></p>
+  </div>
+
+  <div class="callout" style="border-color:var(--accent2);">
+    <h3 style="color:var(--accent2);">What moves over the network</h3>
+    <p><strong>Web → Quest 3:</strong> Control cage JSON (~50KB). Not the heavy mesh — just the skeleton. The headset generates the smooth 32,000-polygon surface locally in &lt;3ms.<br><br>
+    <strong>Quest 3 → Cloud:</strong> Edit operations. Each one is ~100 bytes: <code style="font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--bg3);padding:2px 6px;border-radius:3px;">{ vertex: 14, position: [0.23, 0.41, -0.05] }</code>. Batched and sent at 30Hz. Negligible bandwidth.<br><br>
+    <strong>Quest 3 ↔ Quest 3 (multi-user):</strong> Vertex positions relay through Photon Cloud at ~50ms latency. Voice chat runs simultaneously on the same connection.</p>
+  </div>
+</div>
+
+<!-- ==================== ARCHITECTURE ==================== -->
+<div class="sec" id="arch">
+  <div class="sec-t">System Architecture</div>
+  <div class="sec-st">Three layers: Quest 3 headset (local compute), Photon Cloud (multi-user relay), Depix backend (persistence, AI, export). No new infrastructure required.</div>
+
+  <div class="sd">
+    <div class="sl">Quest 3 headset — local processing</div>
+    <div class="sr">
+      <div class="sb q">Unity 6 app<small>Vulkan / ARM64</small></div>
+      <div class="sa">→</div>
+      <div class="sb q">SubD engine<small>Catmull-Clark GPU</small></div>
+      <div class="sa">→</div>
+      <div class="sb q">Hand tracking<small>Meta ISDK v74+</small></div>
+      <div class="sa">→</div>
+      <div class="sb q">Local UI<small>Wrist menu / panels</small></div>
+    </div>
+    <div class="sa dn">↕</div>
+    <div class="sl">Network layer — real-time sync</div>
+    <div class="sr">
+      <div class="sb p">Photon Fusion 2<small>Shared mode, 100 CCU</small></div>
+      <div class="sa">⟷</div>
+      <div class="sb p">Photon Voice 2<small>Spatial audio</small></div>
+      <div class="sa">⟷</div>
+      <div class="sb d">WebSocket<small>Edit ops @ 30Hz</small></div>
+      <div class="sa">⟷</div>
+      <div class="sb d">REST API<small>CRUD / auth</small></div>
+    </div>
+    <div class="sa dn">↕</div>
+    <div class="sl">Depix backend — GCP (existing infrastructure)</div>
+    <div class="sr">
+      <div class="sb d">Node.js / Express<small>API server</small></div>
+      <div class="sa">→</div>
+      <div class="sb s">PostgreSQL<small>Models, users, ops</small></div>
+      <div class="sa">→</div>
+      <div class="sb s">Cloud Storage<small>Images, HDRIs, GLBs</small></div>
+      <div class="sa">→</div>
+      <div class="sb a">AI pipeline<small>fal.ai / Gemini</small></div>
+    </div>
+    <hr class="sdv">
+    <div class="sl">Export pipeline — server-side</div>
+    <div class="sr">
+      <div class="sb d">Control cage<small>Source of truth</small></div>
+      <div class="sa">→</div>
+      <div class="sb a">OpenCASCADE<small>SubD → NURBS</small></div>
+      <div class="sa">→</div>
+      <div class="sb s">STEP / USD / GLB<small>Download</small></div>
+    </div>
+  </div>
+
+  <div class="ag">
+    <div class="ac"><div class="ac-i">🥽</div><h3>Quest 3 (client)</h3><p>All geometry computation happens locally. Downloads ~50KB control cage, generates smooth surface on GPU at 90fps.</p><div class="tl">Unity 6 · C# · Vulkan · Meta XR SDK · Burst</div></div>
+    <div class="ac"><div class="ac-i">☁️</div><h3>Photon Cloud (relay)</h3><p>Multi-user sync and voice chat. No custom servers — managed infrastructure with EU/US regions.</p><div class="tl">Fusion 2 Shared Mode · Voice 2 · 100 CCU free</div></div>
+    <div class="ac"><div class="ac-i">🔧</div><h3>Depix Backend (persist)</h3><p>Existing GCP stores models, runs AI renders, handles STEP export. Zero new infrastructure.</p><div class="tl">Node.js · Express · PostgreSQL · GCS · fal.ai</div></div>
+  </div>
+</div>
+
+<!-- ==================== AUTH FLOW ==================== -->
+<div class="sec" id="auth">
+  <div class="sec-t">1. Login Flow</div>
+  <div class="sec-st">OAuth Device Code Flow — no VR keyboard. See a code in the headset, enter it on your phone, done.</div>
+  <div class="fd">
+    <div class="fs"><div class="fsc"><div class="fn dv">1</div><div class="fl"></div></div><div class="fk"><h3>App launches <span class="badge b-q">QUEST 3</span></h3><p>Depix splash screen. Checks for stored token → if valid, auto-login (skip to step 5).</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn cl">2</div><div class="fl"></div></div><div class="fk"><h3>Request device code <span class="badge b-c">API</span></h3><p>POST <code>/auth/device/code</code> → returns 6-digit code + verification URL.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">3</div><div class="fl"></div></div><div class="fk"><h3>Code displayed in VR <span class="badge b-q">QUEST 3</span></h3><p>Floating panel: "Enter code <strong>A7X-3K9</strong> at <strong>depix.ai/device</strong>"</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn us">4</div><div class="fl"></div></div><div class="fk"><h3>User authorises on phone <span class="badge b-u">USER</span></h3><p>Opens phone → depix.ai/device → enters code → logs in with Depix account.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">5</div></div><div class="fk"><h3>Authenticated — enter workspace <span class="badge b-q">QUEST 3</span></h3><p>Token received. Auth panel fades. Project browser appears. Select a model to start editing.</p></div></div>
+  </div>
+</div>
+
+<!-- ==================== EDITING FLOW ==================== -->
+<div class="sec" id="editing">
+  <div class="sec-t">2. Model Editing</div>
+  <div class="sec-st">Load a model, grab control points with your hands, reshape the surface, save back to the cloud.</div>
+  <div class="fd">
+    <div class="fs"><div class="fsc"><div class="fn cl">1</div><div class="fl"></div></div><div class="fk"><h3>Load control cage <span class="badge b-c">CLOUD</span></h3><p>GET <code>/shape/models/:id/cage</code> → lightweight JSON (~50KB). Vertices, faces, crease values.</p><span class="tt">ControlCageDTO</span><span class="tt">~50KB</span></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">2</div><div class="fl"></div></div><div class="fk"><h3>GPU generates smooth mesh <span class="badge b-q">QUEST 3</span></h3><p>Catmull-Clark subdivision on Quest 3 GPU. 2,000-face cage → 32,000 smooth quads in &lt;3ms. Control points appear as grabbable spheres.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn us">3</div><div class="fl"></div></div><div class="fk"><h3>User pinch-grabs a control point <span class="badge b-u">HAND TRACKING</span></h3><p>Thumb + index pinch detected. Point follows hand. Precision mode: extend pinky for 10× finer control.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">4</div><div class="fl"></div></div><div class="fk"><h3>Surface reshapes in real-time <span class="badge b-q">QUEST 3</span></h3><p>Every frame: vertex updates → SubD recomputes → display mesh refreshes. Smooth deformation at 90fps.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn cl">5</div></div><div class="fk"><h3>Edit syncs to cloud automatically <span class="badge b-c">CLOUD</span></h3><p>Edit operations (vertex index + new position) sent at 30Hz via POST <code>/shape/models/:id/ops</code>. Model updated in same project. Colleagues see changes on web.</p></div></div>
+  </div>
+</div>
+
+<!-- ==================== HOW SYNC WORKS ==================== -->
+<div class="sec" id="sync">
+  <div class="sec-t">3. How Sync Works</div>
+  <div class="sec-st">There is no "send to VR" or "import" step. The VR app and web app edit the same model directly — like Google Docs for 3D.</div>
+
+  <div class="callout">
+    <h3>One model, two views</h3>
+    <p>The 3D model lives in <strong>PostgreSQL on GCP</strong> as a control cage — vertex positions, face indices, and crease sharpness values. Both the Depix web app and the VR app read and write this same database record through the same REST API. When you open a model in VR, the headset downloads the control cage (~50KB) and generates the smooth surface locally. When you drag a control point, the VR app writes that change back to the same record. <strong>No file transfer, no format conversion, no import/export.</strong></p>
+  </div>
+
+  <div class="fd">
+    <div class="fs"><div class="fsc"><div class="fn dv">1</div><div class="fl"></div></div><div class="fk"><h3>User drags vertex 14 in VR <span class="badge b-q">QUEST 3</span></h3><p>Pinch-grab detected. Smooth mesh deforms locally at 90fps. User sees instant feedback.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">2</div><div class="fl"></div></div><div class="fk"><h3>Edit operation created <span class="badge b-q">QUEST 3</span></h3><p><code style="font-family:'JetBrains Mono',monospace;font-size:11px;">{ vertex: 14, pos: [0.23, 0.41, -0.05], time: 1711699200 }</code> — ~100 bytes.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn cl">3</div><div class="fl"></div></div><div class="fk"><h3>Sent to cloud at 30Hz <span class="badge b-c">API</span></h3><p>POST <code>/shape/models/:id/ops</code>. Batched every 33ms. Also relayed to other VR users via Photon (~50ms).</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn cl">4</div><div class="fl"></div></div><div class="fk"><h3>Same model record updated <span class="badge b-c">CLOUD</span></h3><p>PostgreSQL updates the control cage vertices. Same project, same model ID. No separate "VR version" — it's the same data.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn us">5</div></div><div class="fk"><h3>Visible everywhere instantly <span class="badge b-u">WEB + VR</span></h3><p>Colleague opens depix.ai → sees the updated model. Another VR user in the room sees vertex 14 move. Everyone works on the same truth.</p></div></div>
+  </div>
+</div>
+
+<!-- ==================== MULTI-USER ==================== -->
+<div class="sec" id="multi">
+  <div class="sec-t">4. Multi-User Collaboration</div>
+  <div class="sec-st">Multiple designers in the same virtual workspace, co-editing with voice chat.</div>
+  <div class="fd">
+    <div class="fs"><div class="fsc"><div class="fn dv">1</div><div class="fl"></div></div><div class="fk"><h3>User A taps "Multiplayer" <span class="badge b-q">QUEST 3</span></h3><p>Wrist menu → Multiplayer → enters room name or auto-joins project room.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn nw">2</div><div class="fl"></div></div><div class="fk"><h3>Photon creates shared session <span class="badge b-p">PHOTON</span></h3><p>Cloud allocates session in nearest region. Up to 8 users. Shared authority — no single host.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">3</div><div class="fl"></div></div><div class="fk"><h3>User B joins <span class="badge b-q">QUEST 3</span></h3><p>Sees User A's head + hands as coloured avatars with floating name. Model and control points synchronised.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn nw">4</div><div class="fl"></div></div><div class="fk"><h3>Voice chat active <span class="badge b-p">PHOTON VOICE</span></h3><p>Spatial audio — voices quieten with distance. Mute toggle on wrist menu. Zero setup.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">5</div></div><div class="fk"><h3>Co-editing in real-time <span class="badge b-q">BOTH USERS</span></h3><p>Grabbing a point takes authority. Other user sees it turn that person's colour. Last-writer-wins per vertex — same as Figma.</p></div></div>
+  </div>
+</div>
+
+<!-- ==================== MEASURE ==================== -->
+<div class="sec" id="measure">
+  <div class="sec-t">5. Scale & Measurement</div>
+  <div class="sec-st">Controller scaling, precision measurement between features, and auto-scale to known dimensions.</div>
+  <div class="fd">
+    <div class="fs"><div class="fsc"><div class="fn dv">1</div><div class="fl"></div></div><div class="fk"><h3>Controller scale <span class="badge b-q">CONTROLLERS</span></h3><p>Both grip buttons + spread hands apart → enlarge. Together → shrink. Rotate → rotate. Presets: miniature, 1:4, 1:2, full 1:1.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">2</div><div class="fl"></div></div><div class="fk"><h3>Activate measurement <span class="badge b-q">WRIST MENU</span></h3><p>Ray extends from hand. Pinch to place Point A. Pinch again for Point B.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">3</div><div class="fl"></div></div><div class="fk"><h3>Distance displayed <span class="badge b-q">QUEST 3</span></h3><p>Teal line connects points. Floating label: "2.43m (2,430mm)". Always faces user.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">4</div></div><div class="fk"><h3>Set known dimension <span class="badge b-q">QUEST 3</span></h3><p>Tap "Set Dimension" → enter 2700mm (wheelbase). Entire model auto-scales so that measurement equals exactly 2,700mm.</p></div></div>
+  </div>
+</div>
+
+<!-- ==================== CAMERA ==================== -->
+<div class="sec" id="camera">
+  <div class="sec-t">6. VR Camera → AI Render</div>
+  <div class="sec-st">Hold a virtual camera, capture any angle, get a photorealistic render from Depix AI in seconds.</div>
+  <div class="fd">
+    <div class="fs"><div class="fsc"><div class="fn dv">1</div><div class="fl"></div></div><div class="fk"><h3>Spawn virtual camera <span class="badge b-q">QUEST 3</span></h3><p>iPad-sized camera appears. Grab with one hand. Screen shows live preview of the model.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">2</div><div class="fl"></div></div><div class="fk"><h3>Position and capture <span class="badge b-q">QUEST 3</span></h3><p>Move camera to desired angle — 3/4 front, profile, dramatic low. Pinch to capture. Flash.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn cl">3</div><div class="fl"></div></div><div class="fk"><h3>Sent to Depix AI <span class="badge b-a">API</span></h3><p>Captured PNG uploaded to Design Lab rendering pipeline. Routed through fal.ai / Gemini with studio lighting preset.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn ai">4</div><div class="fl"></div></div><div class="fk"><h3>AI generates photorealistic render <span class="badge b-a">AI</span></h3><p>Studio lighting, realistic materials, reflections. 10–30 seconds processing.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">5</div></div><div class="fk"><h3>Result appears in VR <span class="badge b-q">QUEST 3</span></h3><p>Rendered image displayed as floating framed panel. Grab and reposition anywhere. Multiple renders accumulate as a gallery.</p></div></div>
+  </div>
+</div>
+
+<!-- ==================== HDR & GALLERY ==================== -->
+<div class="sec" id="hdr">
+  <div class="sec-t">7. HDR Environments & Image Gallery</div>
+  <div class="sec-st">Load 360° HDR environments and view project images as floating panels.</div>
+  <div class="fd">
+    <div class="fs"><div class="fsc"><div class="fn cl">1</div><div class="fl"></div></div><div class="fk"><h3>Fetch HDR library <span class="badge b-c">CLOUD</span></h3><p>User's Design Lab HDR collection loads as a scrollable thumbnail grid.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">2</div><div class="fl"></div></div><div class="fk"><h3>Select and apply <span class="badge b-q">QUEST 3</span></h3><p>Tap a thumbnail. Full 360° equirectangular image downloads (~2–8MB). Applied as VR skybox. Model now sits in that environment.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn cl">3</div><div class="fl"></div></div><div class="fk"><h3>Load project images <span class="badge b-c">CLOUD</span></h3><p>Wrist menu → Gallery. Images from Product Vision concepts, Design Lab renders, or uploaded references load from API.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn dv">4</div></div><div class="fk"><h3>Floating mood board <span class="badge b-q">QUEST 3</span></h3><p>Images display as floating panels in a grid. Grab to reposition, pinch-zoom to resize, flick to dismiss. Virtual mood board in the air around your model.</p></div></div>
+  </div>
+</div>
+
+<!-- ==================== EXPORT ==================== -->
+<div class="sec" id="export">
+  <div class="sec-t">8. Export Pipeline</div>
+  <div class="sec-st">From VR sculpting to production-ready CAD files.</div>
+  <div class="fd">
+    <div class="fs"><div class="fsc"><div class="fn dv">1</div><div class="fl"></div></div><div class="fk"><h3>Save from VR <span class="badge b-q">QUEST 3</span></h3><p>Wrist menu → Save. Control cage + edit history sent to cloud. ~50KB payload.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn cl">2</div><div class="fl"></div></div><div class="fk"><h3>Stored in project <span class="badge b-c">CLOUD</span></h3><p>Same model record in PostgreSQL. Full edit history preserved with timestamps.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn cl">3</div><div class="fl"></div></div><div class="fk"><h3>Export from web <span class="badge b-c">WEB APP</span></h3><p>depix.ai → Product Shape → Export. Choose: STEP, USD, GLB, OBJ, or FBX.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn ai">4</div><div class="fl"></div></div><div class="fk"><h3>Server-side conversion <span class="badge b-a">SERVER</span></h3><p>STEP: OpenCASCADE converts SubD → NURBS patches. USD: cage + creases preserved. GLB: tessellated mesh.</p></div></div>
+    <div class="fs"><div class="fsc"><div class="fn us">5</div></div><div class="fk"><h3>Engineering receives CAD file <span class="badge b-u">ENGINEERING</span></h3><p>STEP opens in SolidWorks, CATIA. USD opens in Blender, Maya. GLB previews in any browser.</p></div></div>
+  </div>
+</div>
+
+<!-- ==================== TIMELINE ==================== -->
+<div class="sec" id="timeline">
+  <div class="sec-t">Timeline & Cost</div>
+  <div class="sec-st">1 week to build, £0 investment. Quest 3 already owned, all tooling is free, existing backend infrastructure.</div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-v g">£0</div><div class="stat-l">Upfront cost</div></div>
+    <div class="stat"><div class="stat-v">£0–20</div><div class="stat-l">Monthly ongoing</div></div>
+    <div class="stat"><div class="stat-v t">1 week</div><div class="stat-l">Build time</div></div>
+    <div class="stat"><div class="stat-v o">0</div><div class="stat-l">New infrastructure</div></div>
+  </div>
+
+  <div class="tbar">
+    <div class="t1"><span>Days 1–4</span><small>Core: VR editing · hand tracking · SubD engine · multi-user · all features</small></div>
+    <div class="t2" style="color:var(--bg)"><span>Days 5–6</span><small>Polish: branding · VRC compliance · perf optimization</small></div>
+    <div class="t3" style="color:var(--bg)"><span>Day 7</span><small>Submit to Meta Horizon Store</small></div>
+  </div>
+
+  <p style="font-size:13px;color:var(--text2);margin-top:16px;">Meta review takes 2–6 weeks after submission. Early Access badge makes the app discoverable immediately while review completes. Enterprise clients receive the app directly via Meta Horizon Managed Services (free MDM) — no store approval needed.</p>
+
+  <div style="margin-top:32px;">
+    <h3 style="font-size:16px;font-weight:600;margin-bottom:14px;">Why £0?</h3>
+    <div class="fg">
+      <div class="fc"><div class="fi">🥽</div><div><h4>Quest 3</h4><p>Already owned</p></div></div>
+      <div class="fc"><div class="fi">🔧</div><div><h4>Unity 6 Personal</h4><p>Free under $200K revenue</p></div></div>
+      <div class="fc"><div class="fi">☁️</div><div><h4>Photon free tier</h4><p>100 concurrent users</p></div></div>
+      <div class="fc"><div class="fi">🏗️</div><div><h4>Existing GCP backend</h4><p>No new servers</p></div></div>
+      <div class="fc"><div class="fi">🏪</div><div><h4>Meta Dev account</h4><p>Free (30% rev share only)</p></div></div>
+      <div class="fc"><div class="fi">📱</div><div><h4>Enterprise MDM</h4><p>Free since Feb 2026</p></div></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div class="ftr">DEPIX TECHNOLOGIES INC · Confidential · March 2026</div>
+
+<script>
+function go(id){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  event.target.classList.add('on');
+  window.scrollTo({top:140,behavior:'smooth'});
+}
+</script>
+</body>
+</html>

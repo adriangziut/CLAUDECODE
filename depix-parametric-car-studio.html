@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Depix VR Studio — Parametric Car Design</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0A0A0A;color:#fff;font-family:'Inter',sans-serif;overflow:hidden;height:100vh;display:flex}
+canvas{flex:1;display:block}
+
+/* Left: Feature Tree */
+#ftree{width:240px;background:#0e0e0e;border-right:1px solid #1a1a1a;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+#ftree-head{padding:12px 14px;border-bottom:1px solid #1a1a1a;display:flex;align-items:center;gap:8px}
+#ftree-head .logo{font-size:13px;font-weight:700;letter-spacing:.16em}
+#ftree-head em{font-style:normal;color:#6C63FF;font-size:8px;font-weight:600;padding:1px 4px;border:1px solid #6C63FF;border-radius:2px;letter-spacing:.06em}
+#ftree-body{flex:1;overflow-y:auto;padding:8px 0}
+#ftree-body::-webkit-scrollbar{width:3px}
+#ftree-body::-webkit-scrollbar-thumb{background:#222;border-radius:2px}
+.ft-section{padding:0 12px;margin-bottom:2px}
+.ft-label{font-size:9px;font-weight:600;color:#444;text-transform:uppercase;letter-spacing:.1em;padding:8px 0 4px}
+.ft-item{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px;font-size:11px;color:#888;cursor:pointer;transition:all .1s;margin:1px 0}
+.ft-item:hover{background:#1a1a1a;color:#ccc}
+.ft-item.active{background:rgba(108,99,255,.15);color:#6C63FF;border-left:2px solid #6C63FF}
+.ft-item .ico{font-size:12px;width:16px;text-align:center;flex-shrink:0}
+.ft-item .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-item .val{font-family:'JetBrains Mono',monospace;font-size:9px;color:#4ECDC4}
+.ft-dim{padding:4px 8px 4px 30px;font-size:10px;color:#555;font-family:'JetBrains Mono',monospace}
+
+/* Right: Parameters */
+#params{width:260px;background:#0e0e0e;border-left:1px solid #1a1a1a;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+#params-head{padding:10px 14px;border-bottom:1px solid #1a1a1a;font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.1em}
+#params-body{flex:1;overflow-y:auto;padding:8px 12px}
+#params-body::-webkit-scrollbar{width:3px}
+#params-body::-webkit-scrollbar-thumb{background:#222;border-radius:2px}
+
+.p-group{margin-bottom:12px}
+.p-group-title{font-size:9px;font-weight:600;color:#444;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.p-group-title .dot{width:6px;height:6px;border-radius:50%}
+.p-row{margin:4px 0}
+.p-label{font-size:10px;color:#888;margin-bottom:2px;display:flex;justify-content:space-between}
+.p-label span{font-family:'JetBrains Mono',monospace;font-size:10px;color:#4ECDC4}
+.p-slider{width:100%;accent-color:#6C63FF;height:4px;margin:2px 0}
+.p-range{display:flex;justify-content:space-between;font-size:8px;color:#333;font-family:'JetBrains Mono',monospace}
+
+.p-preset{display:flex;gap:4px;margin:6px 0;flex-wrap:wrap}
+.p-preset-btn{background:#1a1a1a;border:1px solid #222;color:#777;padding:4px 8px;border-radius:4px;font-size:9px;cursor:pointer;transition:all .1s;font-family:'Inter',sans-serif}
+.p-preset-btn:hover{border-color:#6C63FF;color:#fff}
+.p-preset-btn.on{background:#6C63FF;border-color:#6C63FF;color:#fff}
+
+/* Bottom bar */
+#bbar{position:fixed;bottom:0;left:240px;right:260px;height:28px;background:rgba(10,10,10,.96);border-top:1px solid #1a1a1a;display:flex;align-items:center;padding:0 12px;gap:12px;font-size:9px;color:#444;z-index:5}
+#bbar b{color:#666;font-weight:500}
+#bbar .g{color:#2ED573;display:flex;align-items:center;gap:4px;margin-left:auto}
+#bbar .gd{width:5px;height:5px;border-radius:50%;background:#2ED573}
+
+/* Top toolbar */
+#tbar{position:fixed;top:0;left:240px;right:260px;height:36px;background:rgba(10,10,10,.96);border-bottom:1px solid #1a1a1a;display:flex;align-items:center;padding:0 12px;gap:6px;z-index:5}
+.tb{background:#1a1a1a;border:1px solid #222;color:#777;padding:4px 10px;border-radius:5px;font-size:10px;cursor:pointer;transition:all .1s;font-family:'Inter',sans-serif;display:flex;align-items:center;gap:4px}
+.tb:hover{border-color:#6C63FF;color:#fff}
+.tb.on{background:#6C63FF;border-color:#6C63FF;color:#fff}
+.tb-sep{width:1px;height:18px;background:#1a1a1a}
+#tbar .info{font-size:10px;color:#555;margin-left:auto;font-family:'JetBrains Mono',monospace}
+
+/* Constraint overlay */
+#cinfo{position:fixed;top:44px;left:50%;transform:translateX(-50%);background:rgba(10,10,10,.96);border:1px solid #6C63FF;border-radius:8px;padding:8px 16px;z-index:20;display:none;text-align:center;pointer-events:none}
+#cinfo .t{font-size:12px;font-weight:600;color:#6C63FF}
+#cinfo .s{font-size:10px;color:#888;margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- Feature Tree (left) -->
+<div id="ftree">
+  <div id="ftree-head">
+    <div class="logo">DEPIX <em>PARAMETRIC</em></div>
+  </div>
+  <div id="ftree-body">
+    <div class="ft-section">
+      <div class="ft-label">Construction history</div>
+      <div class="ft-item active"><span class="ico">📦</span><span class="nm">Body shell</span><span class="val">SubD</span></div>
+      <div class="ft-item"><span class="ico">⭕</span><span class="nm">Wheel FL</span><span class="val">R=300</span></div>
+      <div class="ft-item"><span class="ico">⭕</span><span class="nm">Wheel FR</span><span class="val">R=300</span></div>
+      <div class="ft-item"><span class="ico">⭕</span><span class="nm">Wheel RL</span><span class="val">R=300</span></div>
+      <div class="ft-item"><span class="ico">⭕</span><span class="nm">Wheel RR</span><span class="val">R=300</span></div>
+      <div class="ft-item"><span class="ico">💡</span><span class="nm">Headlights</span><span class="val">pair</span></div>
+      <div class="ft-item"><span class="ico">🔴</span><span class="nm">Taillights</span><span class="val">pair</span></div>
+    </div>
+    <div class="ft-section">
+      <div class="ft-label">Defined parameters</div>
+      <div id="ft-params"></div>
+    </div>
+    <div class="ft-section">
+      <div class="ft-label">Constraints</div>
+      <div id="ft-constraints"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Canvas -->
+<canvas id="c"></canvas>
+
+<!-- Parameters (right) -->
+<div id="params">
+  <div id="params-head">Parameters & Dimensions</div>
+  <div id="params-body">
+
+    <div class="p-group">
+      <div class="p-group-title"><div class="dot" style="background:#6C63FF"></div> Body proportions</div>
+      <div class="p-row">
+        <div class="p-label">Overall length <span id="v-len">4680mm</span></div>
+        <input type="range" class="p-slider" min="3800" max="5500" value="4680" id="p-len" oninput="onParam()">
+        <div class="p-range"><span>3800</span><span>5500</span></div>
+      </div>
+      <div class="p-row">
+        <div class="p-label">Wheelbase <span id="v-wb">2700mm</span></div>
+        <input type="range" class="p-slider" min="2200" max="3200" value="2700" id="p-wb" oninput="onParam()">
+        <div class="p-range"><span>2200</span><span>3200</span></div>
+      </div>
+      <div class="p-row">
+        <div class="p-label">Body width <span id="v-w">1850mm</span></div>
+        <input type="range" class="p-slider" min="1600" max="2100" value="1850" id="p-w" oninput="onParam()">
+        <div class="p-range"><span>1600</span><span>2100</span></div>
+      </div>
+      <div class="p-row">
+        <div class="p-label">Body height <span id="v-h">1470mm</span></div>
+        <input type="range" class="p-slider" min="1100" max="1800" value="1470" id="p-h" oninput="onParam()">
+        <div class="p-range"><span>1100</span><span>1800</span></div>
+      </div>
+    </div>
+
+    <div class="p-group">
+      <div class="p-group-title"><div class="dot" style="background:#4ECDC4"></div> Cabin & greenhouse</div>
+      <div class="p-row">
+        <div class="p-label">Roof height <span id="v-rh">85%</span></div>
+        <input type="range" class="p-slider" min="60" max="100" value="85" id="p-rh" oninput="onParam()">
+      </div>
+      <div class="p-row">
+        <div class="p-label">Windshield rake <span id="v-wr">68°</span></div>
+        <input type="range" class="p-slider" min="45" max="85" value="68" id="p-wr" oninput="onParam()">
+      </div>
+      <div class="p-row">
+        <div class="p-label">Rear window angle <span id="v-ra">55°</span></div>
+        <input type="range" class="p-slider" min="20" max="80" value="55" id="p-ra" oninput="onParam()">
+      </div>
+      <div class="p-row">
+        <div class="p-label">Cabin taper <span id="v-ct">72%</span></div>
+        <input type="range" class="p-slider" min="50" max="95" value="72" id="p-ct" oninput="onParam()">
+      </div>
+    </div>
+
+    <div class="p-group">
+      <div class="p-group-title"><div class="dot" style="background:#FFA502"></div> Front & rear</div>
+      <div class="p-row">
+        <div class="p-label">Front overhang <span id="v-fo">900mm</span></div>
+        <input type="range" class="p-slider" min="500" max="1200" value="900" id="p-fo" oninput="onParam()">
+      </div>
+      <div class="p-row">
+        <div class="p-label">Rear overhang <span id="v-ro">1080mm</span></div>
+        <input type="range" class="p-slider" min="500" max="1400" value="1080" id="p-ro" oninput="onParam()">
+      </div>
+      <div class="p-row">
+        <div class="p-label">Ground clearance <span id="v-gc">150mm</span></div>
+        <input type="range" class="p-slider" min="80" max="280" value="150" id="p-gc" oninput="onParam()">
+      </div>
+    </div>
+
+    <div class="p-group">
+      <div class="p-group-title"><div class="dot" style="background:#FF6B6B"></div> Shoulder & belt line</div>
+      <div class="p-row">
+        <div class="p-label">Shoulder width <span id="v-sw">96%</span></div>
+        <input type="range" class="p-slider" min="80" max="100" value="96" id="p-sw" oninput="onParam()">
+      </div>
+      <div class="p-row">
+        <div class="p-label">Belt line height <span id="v-bl">62%</span></div>
+        <input type="range" class="p-slider" min="45" max="80" value="62" id="p-bl" oninput="onParam()">
+      </div>
+      <div class="p-row">
+        <div class="p-label">Hip point <span id="v-hp">50%</span></div>
+        <input type="range" class="p-slider" min="35" max="65" value="50" id="p-hp" oninput="onParam()">
+      </div>
+    </div>
+
+    <div class="p-group">
+      <div class="p-group-title"><div class="dot" style="background:#2ED573"></div> Wheels & stance</div>
+      <div class="p-row">
+        <div class="p-label">Wheel radius <span id="v-wrad">300mm</span></div>
+        <input type="range" class="p-slider" min="250" max="380" value="300" id="p-wrad" oninput="onParam()">
+      </div>
+      <div class="p-row">
+        <div class="p-label">Track width <span id="v-tw">1580mm</span></div>
+        <input type="range" class="p-slider" min="1400" max="1800" value="1580" id="p-tw" oninput="onParam()">
+      </div>
+    </div>
+
+    <div class="p-group">
+      <div class="p-group-title"><div class="dot" style="background:#ccc"></div> Presets</div>
+      <div class="p-preset">
+        <button class="p-preset-btn on" onclick="loadPreset('sedan')">Ford Sedan</button>
+        <button class="p-preset-btn" onclick="loadPreset('suv')">Ford SUV</button>
+        <button class="p-preset-btn" onclick="loadPreset('coupe')">GT Coupe</button>
+        <button class="p-preset-btn" onclick="loadPreset('truck')">F-150 Truck</button>
+        <button class="p-preset-btn" onclick="loadPreset('hatch')">Hatchback</button>
+      </div>
+    </div>
+
+    <div class="p-group">
+      <div class="p-group-title"><div class="dot" style="background:#6C63FF"></div> Material</div>
+      <div class="p-row">
+        <div class="p-label">Metalness <span id="v-met">0.85</span></div>
+        <input type="range" class="p-slider" min="0" max="100" value="85" id="p-met" oninput="onMat()">
+      </div>
+      <div class="p-row">
+        <div class="p-label">Roughness <span id="v-rou">0.25</span></div>
+        <input type="range" class="p-slider" min="0" max="100" value="25" id="p-rou" oninput="onMat()">
+      </div>
+      <div class="p-preset" id="color-sw"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Top toolbar -->
+<div id="tbar">
+  <button class="tb on" onclick="setMode('orbit')">🔄 Orbit</button>
+  <button class="tb" onclick="setMode('select')">👆 Select feature</button>
+  <button class="tb" onclick="setMode('measure')">📐 Measure</button>
+  <div class="tb-sep"></div>
+  <button class="tb" onclick="setMode('edit')">✋ Edit points</button>
+  <button class="tb" onclick="toggleWire()">◻️ Wire</button>
+  <div class="info" id="tinfo">SubD Level 1 — <span id="tricount">—</span> tris</div>
+</div>
+
+<!-- Constraint popup -->
+<div id="cinfo"><div class="t" id="ci-t"></div><div class="s" id="ci-s"></div></div>
+
+<!-- Bottom bar -->
+<div id="bbar">
+  <span><b>Model:</b> Ford Concept Sedan</span>
+  <span><b>Params:</b> <span id="pcount">12</span></span>
+  <span><b>Constraints:</b> <span id="ccount">0</span></span>
+  <span><b>SubD:</b> <span id="sdtime">—</span></span>
+  <div class="g"><div class="gd"></div> Parametric solver active</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================
+// DEPIX PARAMETRIC CAR STUDIO
+// ============================================================
+
+const canvas = document.getElementById('c');
+const R = new THREE.WebGLRenderer({canvas, antialias:true});
+R.outputEncoding = THREE.sRGBEncoding;
+R.toneMapping = THREE.ACESFilmicToneMapping;
+R.toneMappingExposure = 1.3;
+R.shadowMap.enabled = true;
+R.shadowMap.type = THREE.PCFSoftShadowMap;
+
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  R.setSize(rect.width, rect.height);
+  R.setPixelRatio(Math.min(devicePixelRatio, 2));
+  cam.aspect = rect.width / rect.height;
+  cam.updateProjectionMatrix();
+}
+
+const S = new THREE.Scene();
+S.background = new THREE.Color(0x111114);
+S.fog = new THREE.FogExp2(0x111114, 0.025);
+
+const cam = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
+
+// Lighting
+S.add(new THREE.HemisphereLight(0x8899aa, 0x222211, 0.5));
+const sun = new THREE.DirectionalLight(0xfff5e0, 1.8);
+sun.position.set(6, 8, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -6; sun.shadow.camera.right = 6;
+sun.shadow.camera.top = 4; sun.shadow.camera.bottom = -4;
+sun.shadow.bias = -0.0003;
+S.add(sun);
+S.add(new THREE.DirectionalLight(0x6688cc, 0.4).translateX(-5).translateY(4).translateZ(-6));
+S.add(new THREE.DirectionalLight(0xffcc88, 0.3).translateX(0).translateY(1).translateZ(-8));
+S.add(new THREE.PointLight(0xffffff, 0.4, 20).translateY(5));
+
+// Ground
+const gnd = new THREE.Mesh(
+  new THREE.PlaneGeometry(60, 60),
+  new THREE.MeshStandardMaterial({color:0x18181a, roughness:0.88, metalness:0})
+);
+gnd.rotation.x = -Math.PI/2; gnd.receiveShadow = true; S.add(gnd);
+
+// Grid
+const grid = new THREE.GridHelper(20, 40, 0x222225, 0x1a1a1d);
+grid.position.y = 0.002; S.add(grid);
+
+// ============================================================
+// PARAMETRIC CAR MODEL
+// ============================================================
+
+// All dimensions in meters internally, displayed in mm
+let P = {
+  len: 4.68,    // overall length
+  wb: 2.70,     // wheelbase
+  w: 1.85,      // width (full)
+  h: 1.47,      // height
+  rh: 0.85,     // roof height ratio
+  wr: 68,       // windshield rake degrees
+  ra: 55,       // rear window angle
+  ct: 0.72,     // cabin taper
+  fo: 0.90,     // front overhang
+  ro: 1.08,     // rear overhang
+  gc: 0.15,     // ground clearance
+  sw: 0.96,     // shoulder width ratio
+  bl: 0.62,     // belt line height ratio
+  hp: 0.50,     // hip point ratio
+  wrad: 0.30,   // wheel radius
+  tw: 1.58,     // track width
+  met: 0.85,    // metalness
+  rou: 0.25,    // roughness
+};
+
+const carMat = new THREE.MeshStandardMaterial({
+  color: 0x003478, metalness: P.met, roughness: P.rou, side: THREE.DoubleSide
+});
+const mdl = new THREE.Group(); S.add(mdl);
+
+let carMesh, wireMesh, cpGroup;
+let wheelMeshes = [];
+let headlightMeshes = [];
+let taillightMeshes = [];
+let dimensionLines = [];
+
+function buildCar() {
+  // Clear previous
+  while(mdl.children.length) mdl.remove(mdl.children[0]);
+  wheelMeshes = [];
+  headlightMeshes = [];
+  taillightMeshes = [];
+
+  const t0 = performance.now();
+
+  const halfW = P.w / 2;
+  const halfL = P.len / 2;
+  const frontAxle = -halfL + P.fo;
+  const rearAxle = frontAxle + P.wb;
+
+  // Profile sections along Z (front to rear)
+  const sections = [
+    { z: -halfL,           y: P.gc + 0.10 },  // front tip
+    { z: -halfL + 0.3,     y: P.gc },          // below bumper
+    { z: frontAxle - 0.2,  y: P.gc },          // front wheel front
+    { z: frontAxle + 0.2,  y: P.gc },          // front wheel rear
+    { z: frontAxle + 0.6,  y: P.gc },          // A-pillar
+    { z: (frontAxle + rearAxle) * P.hp, y: P.gc }, // hip point
+    { z: rearAxle - 0.2,   y: P.gc },          // rear wheel front
+    { z: rearAxle + 0.2,   y: P.gc },          // rear wheel rear
+    { z: halfL - 0.3,      y: P.gc },          // rear bumper area
+    { z: halfL,            y: P.gc + 0.10 },   // rear tip
+  ];
+
+  const beltH = P.gc + P.h * P.bl;
+  const shoulderH = P.gc + P.h * 0.52;
+  const roofH = P.gc + P.h * P.rh;
+  const topH = P.gc + P.h;
+
+  // Height rows
+  const rows = [
+    { y: P.gc,       s: 1.0 },        // sill
+    { y: P.gc + P.h * 0.2, s: 1.0 },  // lower body
+    { y: shoulderH,  s: P.sw },        // shoulder
+    { y: beltH,      s: P.sw * 0.92 }, // belt line
+    { y: beltH + (roofH - beltH) * 0.4, s: P.ct * 0.95 }, // window
+    { y: roofH,      s: P.ct * 0.7 },  // roof edge
+    { y: topH,       s: P.ct * 0.62 }, // roof crown
+  ];
+
+  // Apply windshield and rear window rake
+  const windRake = Math.tan((90 - P.wr) * Math.PI / 180);
+  const rearRake = Math.tan((90 - P.ra) * Math.PI / 180);
+
+  const cols = sections.length;
+  const rc = rows.length;
+  const verts = [];
+
+  // Right side vertices
+  for (let r = 0; r < rc; r++) {
+    for (let c = 0; c < cols; c++) {
+      let x = halfW * rows[r].s;
+      let y = rows[r].y;
+      let z = sections[c].z;
+
+      // Taper front for cabin rows
+      if (r >= 3 && c <= 1) {
+        x *= 0.5 + 0.5 * (c / 1);
+        // Windshield rake: shift z forward as we go up
+        if (r >= 4) z += windRake * (rows[r].y - beltH) * 0.3;
+      }
+      if (r >= 4 && c <= 2) x *= 0.6 + 0.4 * (c / 2);
+      if (r >= 5 && c <= 3) x *= 0.5 + 0.5 * (c / 3);
+
+      // Taper rear
+      if (r >= 3 && c >= cols - 2) {
+        x *= 0.5 + 0.5 * ((cols - 1 - c) / 1);
+        if (r >= 4) z -= rearRake * (rows[r].y - beltH) * 0.3;
+      }
+      if (r >= 4 && c >= cols - 3) x *= 0.6 + 0.4 * ((cols - 1 - c) / 2);
+      if (r >= 5 && c >= cols - 4) x *= 0.5 + 0.5 * ((cols - 1 - c) / 3);
+
+      // Roof doesn't extend full length
+      if (r >= 6) {
+        if (c <= 3 || c >= cols - 3) {
+          y = rows[5].y; // flatten to roof edge
+          x = halfW * rows[5].s * (c <= 3 ? (0.3 + 0.7 * c / 3) : (0.3 + 0.7 * (cols - 1 - c) / 3));
+        }
+      }
+
+      verts.push([x, y, z]);
+    }
+  }
+
+  // Left side (mirror x)
+  const rn = verts.length;
+  for (let i = 0; i < rn; i++) verts.push([-verts[i][0], verts[i][1], verts[i][2]]);
+
+  // Faces
+  const faces = [];
+  // Right
+  for (let r = 0; r < rc-1; r++)
+    for (let c = 0; c < cols-1; c++) {
+      const i = r*cols+c;
+      faces.push([i, i+1, i+1+cols, i+cols]);
+    }
+  // Left (reversed)
+  for (let r = 0; r < rc-1; r++)
+    for (let c = 0; c < cols-1; c++) {
+      const i = rn+r*cols+c;
+      faces.push([i+cols, i+1+cols, i+1, i]);
+    }
+  // Top
+  const tr = (rc-1)*cols;
+  for (let c = 0; c < cols-1; c++) faces.push([tr+c, tr+c+1, rn+tr+c+1, rn+tr+c]);
+  // Bottom
+  for (let c = 0; c < cols-1; c++) faces.push([rn+c, rn+c+1, c+1, c]);
+  // Front
+  for (let r = 0; r < rc-1; r++) faces.push([rn+r*cols, (r+1)*cols+rn, (r+1)*cols, r*cols]);
+  // Rear
+  for (let r = 0; r < rc-1; r++) {
+    const a=r*cols+cols-1, b=rn+r*cols+cols-1;
+    faces.push([a, (r+1)*cols+cols-1, (r+1)*cols+cols-1+rn, b]);
+  }
+
+  // Subdivide
+  const result = subdivide({vertices:verts,faces}, 1);
+  const geo = buildGeo(result);
+
+  carMesh = new THREE.Mesh(geo, carMat);
+  carMesh.castShadow = true;
+  carMesh.receiveShadow = true;
+  mdl.add(carMesh);
+
+  // Wireframe
+  wireMesh = new THREE.Mesh(geo.clone(),
+    new THREE.MeshBasicMaterial({color:0x6C63FF,wireframe:true,transparent:true,opacity:0.08}));
+  wireMesh.visible = wireVisible;
+  mdl.add(wireMesh);
+
+  // Wheels
+  const wGeo = new THREE.CylinderGeometry(P.wrad, P.wrad, 0.20, 20);
+  const wMat = new THREE.MeshStandardMaterial({color:0x111111, metalness:0.7, roughness:0.3});
+  const rGeo = new THREE.TorusGeometry(P.wrad * 0.75, P.wrad * 0.08, 8, 16);
+  const rMat = new THREE.MeshStandardMaterial({color:0xbbbbbb, metalness:0.95, roughness:0.08});
+
+  const wheelPos = [
+    [P.tw/2, P.wrad, frontAxle],
+    [-P.tw/2, P.wrad, frontAxle],
+    [P.tw/2, P.wrad, rearAxle],
+    [-P.tw/2, P.wrad, rearAxle]
+  ];
+
+  for (const wp of wheelPos) {
+    const w = new THREE.Mesh(wGeo, wMat);
+    w.rotation.z = Math.PI/2;
+    w.position.set(...wp);
+    w.castShadow = true;
+    mdl.add(w);
+    wheelMeshes.push(w);
+
+    const rim = new THREE.Mesh(rGeo, rMat);
+    rim.rotation.y = Math.PI/2;
+    rim.position.set(wp[0]>0?wp[0]+0.11:wp[0]-0.11, wp[1], wp[2]);
+    mdl.add(rim);
+  }
+
+  // Headlights
+  const hlG = new THREE.SphereGeometry(0.06, 8, 8);
+  for (const x of [halfW*0.6, -halfW*0.6]) {
+    const hl = new THREE.Mesh(hlG, new THREE.MeshStandardMaterial({
+      color:0xffffee, emissive:0xffffcc, emissiveIntensity:0.5, roughness:0.1
+    }));
+    hl.position.set(x, P.gc + P.h*0.38, -halfL+0.05);
+    hl.scale.set(1, 0.5, 0.6);
+    mdl.add(hl);
+    headlightMeshes.push(hl);
+  }
+
+  // Taillights
+  for (const x of [halfW*0.6, -halfW*0.6]) {
+    const tl = new THREE.Mesh(hlG, new THREE.MeshStandardMaterial({
+      color:0xff2200, emissive:0xff1100, emissiveIntensity:0.3, roughness:0.1
+    }));
+    tl.position.set(x, P.gc + P.h*0.38, halfL-0.05);
+    tl.scale.set(1, 0.45, 0.5);
+    mdl.add(tl);
+    taillightMeshes.push(tl);
+  }
+
+  // Dimension lines
+  buildDimensionLines();
+
+  const dt = performance.now() - t0;
+  document.getElementById('sdtime').textContent = dt.toFixed(1) + 'ms';
+  document.getElementById('tricount').textContent = (result.faces.length * 2).toLocaleString();
+}
+
+// Dimension visualization lines
+function buildDimensionLines() {
+  // Remove old
+  for (const l of dimensionLines) mdl.remove(l);
+  dimensionLines = [];
+
+  const halfL = P.len / 2;
+  const frontAxle = -halfL + P.fo;
+  const rearAxle = frontAxle + P.wb;
+
+  const lineMat = new THREE.LineBasicMaterial({color: 0x4ECDC4, transparent: true, opacity: 0.5});
+
+  // Wheelbase line
+  const wbLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.01, frontAxle),
+      new THREE.Vector3(0, 0.01, rearAxle)
+    ]), lineMat);
+  mdl.add(wbLine); dimensionLines.push(wbLine);
+
+  // Overall length
+  const lenLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(P.w/2 + 0.3, P.gc + P.h * 0.3, -halfL),
+      new THREE.Vector3(P.w/2 + 0.3, P.gc + P.h * 0.3, halfL)
+    ]), new THREE.LineBasicMaterial({color: 0x6C63FF, transparent: true, opacity: 0.4}));
+  mdl.add(lenLine); dimensionLines.push(lenLine);
+
+  // Height line
+  const hLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(P.w/2 + 0.3, P.gc, 0),
+      new THREE.Vector3(P.w/2 + 0.3, P.gc + P.h, 0)
+    ]), new THREE.LineBasicMaterial({color: 0xFFA502, transparent: true, opacity: 0.4}));
+  mdl.add(hLine); dimensionLines.push(hLine);
+}
+
+// Catmull-Clark subdivision (same as before but compact)
+function subdivide(cage, lvl) {
+  let V=cage.vertices.map(v=>[...v]), F=cage.faces.map(f=>[...f]);
+  for(let L=0;L<lvl;L++){
+    const oc=V.length,fp=[],fs=V.length;
+    for(const f of F){const p=[0,0,0];for(const i of f){p[0]+=V[i][0];p[1]+=V[i][1];p[2]+=V[i][2];}const n=f.length;fp.push([p[0]/n,p[1]/n,p[2]/n]);V.push([p[0]/n,p[1]/n,p[2]/n]);}
+    const ek=(a,b)=>a<b?a+','+b:b+','+a;const ef={};
+    F.forEach((f,fi)=>{for(let i=0;i<f.length;i++){const k=ek(f[i],f[(i+1)%f.length]);if(!ef[k])ef[k]=[];ef[k].push(fi);}});
+    const ep={};for(const k in ef){const[a,b]=k.split(',').map(Number),adj=ef[k];
+      let e;if(adj.length===2)e=[(V[a][0]+V[b][0]+fp[adj[0]][0]+fp[adj[1]][0])/4,(V[a][1]+V[b][1]+fp[adj[0]][1]+fp[adj[1]][1])/4,(V[a][2]+V[b][2]+fp[adj[0]][2]+fp[adj[1]][2])/4];
+      else e=[(V[a][0]+V[b][0])/2,(V[a][1]+V[b][1])/2,(V[a][2]+V[b][2])/2];ep[k]=V.length;V.push(e);}
+    const vf={},ve={};F.forEach((f,fi)=>{for(const v of f){if(!vf[v])vf[v]=[];vf[v].push(fi);}});
+    for(const k in ef){const[a,b]=k.split(',').map(Number);for(const v of[a,b]){if(!ve[v])ve[v]=[];ve[v].push(k);}}
+    for(let v=0;v<oc;v++){if(!vf[v])continue;const af=vf[v],ae=ve[v]||[],n=af.length;
+      const Fp=[0,0,0];for(const fi of af){Fp[0]+=fp[fi][0];Fp[1]+=fp[fi][1];Fp[2]+=fp[fi][2];}Fp[0]/=n;Fp[1]/=n;Fp[2]/=n;
+      const Rp=[0,0,0];for(const k of ae){const[a,b]=k.split(',').map(Number);const o=a===v?b:a;Rp[0]+=(V[v][0]+V[o][0])/2;Rp[1]+=(V[v][1]+V[o][1])/2;Rp[2]+=(V[v][2]+V[o][2])/2;}
+      const en=ae.length;Rp[0]/=en;Rp[1]/=en;Rp[2]/=en;
+      V[v]=[(Fp[0]+2*Rp[0]+(n-3)*V[v][0])/n,(Fp[1]+2*Rp[1]+(n-3)*V[v][1])/n,(Fp[2]+2*Rp[2]+(n-3)*V[v][2])/n];}
+    const nf=[];F.forEach((f,fi)=>{for(let i=0;i<f.length;i++){
+      const v=f[i],vn=f[(i+1)%f.length],vp=f[(i-1+f.length)%f.length];
+      nf.push([v,ep[ek(v,vn)],fs+fi,ep[ek(vp,v)]]);}});F=nf;}
+  return{vertices:V,faces:F};
+}
+
+function buildGeo(r){
+  const g=new THREE.BufferGeometry(),pos=[],idx=[];
+  for(const v of r.vertices)pos.push(v[0],v[1],v[2]);
+  for(const f of r.faces)for(let i=1;i<f.length-1;i++){idx.push(f[0],f[i],f[i+1]);}
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setIndex(idx);g.computeVertexNormals();return g;
+}
+
+// ============================================================
+// PARAMETER UPDATE
+// ============================================================
+
+function onParam() {
+  P.len = +document.getElementById('p-len').value / 1000;
+  P.wb  = +document.getElementById('p-wb').value / 1000;
+  P.w   = +document.getElementById('p-w').value / 1000;
+  P.h   = +document.getElementById('p-h').value / 1000;
+  P.rh  = +document.getElementById('p-rh').value / 100;
+  P.wr  = +document.getElementById('p-wr').value;
+  P.ra  = +document.getElementById('p-ra').value;
+  P.ct  = +document.getElementById('p-ct').value / 100;
+  P.fo  = +document.getElementById('p-fo').value / 1000;
+  P.ro  = +document.getElementById('p-ro').value / 1000;
+  P.gc  = +document.getElementById('p-gc').value / 1000;
+  P.sw  = +document.getElementById('p-sw').value / 100;
+  P.bl  = +document.getElementById('p-bl').value / 100;
+  P.hp  = +document.getElementById('p-hp').value / 100;
+  P.wrad= +document.getElementById('p-wrad').value / 1000;
+  P.tw  = +document.getElementById('p-tw').value / 1000;
+
+  // Update labels
+  document.getElementById('v-len').textContent = Math.round(P.len*1000) + 'mm';
+  document.getElementById('v-wb').textContent = Math.round(P.wb*1000) + 'mm';
+  document.getElementById('v-w').textContent = Math.round(P.w*1000) + 'mm';
+  document.getElementById('v-h').textContent = Math.round(P.h*1000) + 'mm';
+  document.getElementById('v-rh').textContent = Math.round(P.rh*100) + '%';
+  document.getElementById('v-wr').textContent = P.wr + '°';
+  document.getElementById('v-ra').textContent = P.ra + '°';
+  document.getElementById('v-ct').textContent = Math.round(P.ct*100) + '%';
+  document.getElementById('v-fo').textContent = Math.round(P.fo*1000) + 'mm';
+  document.getElementById('v-ro').textContent = Math.round(P.ro*1000) + 'mm';
+  document.getElementById('v-gc').textContent = Math.round(P.gc*1000) + 'mm';
+  document.getElementById('v-sw').textContent = Math.round(P.sw*100) + '%';
+  document.getElementById('v-bl').textContent = Math.round(P.bl*100) + '%';
+  document.getElementById('v-hp').textContent = Math.round(P.hp*100) + '%';
+  document.getElementById('v-wrad').textContent = Math.round(P.wrad*1000) + 'mm';
+  document.getElementById('v-tw').textContent = Math.round(P.tw*1000) + 'mm';
+
+  buildCar();
+  updateFeatureTree();
+}
+
+function onMat() {
+  P.met = +document.getElementById('p-met').value / 100;
+  P.rou = +document.getElementById('p-rou').value / 100;
+  carMat.metalness = P.met;
+  carMat.roughness = P.rou;
+  document.getElementById('v-met').textContent = P.met.toFixed(2);
+  document.getElementById('v-rou').textContent = P.rou.toFixed(2);
+}
+
+// ============================================================
+// PRESETS
+// ============================================================
+
+const presets = {
+  sedan:  {len:4680,wb:2700,w:1850,h:1470,rh:85,wr:68,ra:55,ct:72,fo:900,ro:1080,gc:150,sw:96,bl:62,hp:50,wrad:300,tw:1580},
+  suv:    {len:4900,wb:2850,w:1950,h:1750,rh:90,wr:72,ra:65,ct:78,fo:950,ro:1100,gc:220,sw:98,bl:58,hp:48,wrad:360,tw:1650},
+  coupe:  {len:4500,wb:2650,w:1850,h:1300,rh:78,wr:62,ra:35,ct:65,fo:850,ro:1000,gc:120,sw:94,bl:65,hp:52,wrad:310,tw:1600},
+  truck:  {len:5500,wb:3200,w:2050,h:1800,rh:92,wr:75,ra:78,ct:82,fo:1000,ro:1300,gc:260,sw:100,bl:55,hp:45,wrad:380,tw:1750},
+  hatch:  {len:4100,wb:2500,w:1780,h:1450,rh:88,wr:66,ra:48,ct:74,fo:800,ro:800,gc:140,sw:95,bl:60,hp:50,wrad:290,tw:1520},
+};
+
+function loadPreset(name) {
+  const p = presets[name];
+  document.querySelectorAll('.p-preset-btn').forEach(b=>b.classList.remove('on'));
+  event.target.classList.add('on');
+
+  document.getElementById('p-len').value = p.len;
+  document.getElementById('p-wb').value = p.wb;
+  document.getElementById('p-w').value = p.w;
+  document.getElementById('p-h').value = p.h;
+  document.getElementById('p-rh').value = p.rh;
+  document.getElementById('p-wr').value = p.wr;
+  document.getElementById('p-ra').value = p.ra;
+  document.getElementById('p-ct').value = p.ct;
+  document.getElementById('p-fo').value = p.fo;
+  document.getElementById('p-ro').value = p.ro;
+  document.getElementById('p-gc').value = p.gc;
+  document.getElementById('p-sw').value = p.sw;
+  document.getElementById('p-bl').value = p.bl;
+  document.getElementById('p-hp').value = p.hp;
+  document.getElementById('p-wrad').value = p.wrad;
+  document.getElementById('p-tw').value = p.tw;
+
+  onParam();
+
+  const ci = document.getElementById('cinfo');
+  ci.style.display = 'block';
+  document.getElementById('ci-t').textContent = 'Loaded: ' + event.target.textContent;
+  document.getElementById('ci-s').textContent = 'All parameters updated from preset';
+  setTimeout(() => ci.style.display = 'none', 2000);
+}
+
+// ============================================================
+// FEATURE TREE UPDATE
+// ============================================================
+
+function updateFeatureTree() {
+  const ftParams = document.getElementById('ft-params');
+  const paramList = [
+    {n:'Overall length', v:Math.round(P.len*1000)+'mm', c:'#6C63FF'},
+    {n:'Wheelbase', v:Math.round(P.wb*1000)+'mm', c:'#6C63FF'},
+    {n:'Body width', v:Math.round(P.w*1000)+'mm', c:'#6C63FF'},
+    {n:'Body height', v:Math.round(P.h*1000)+'mm', c:'#6C63FF'},
+    {n:'Roof height', v:Math.round(P.rh*100)+'%', c:'#4ECDC4'},
+    {n:'Windshield rake', v:P.wr+'°', c:'#4ECDC4'},
+    {n:'Rear window', v:P.ra+'°', c:'#4ECDC4'},
+    {n:'Cabin taper', v:Math.round(P.ct*100)+'%', c:'#4ECDC4'},
+    {n:'Front overhang', v:Math.round(P.fo*1000)+'mm', c:'#FFA502'},
+    {n:'Rear overhang', v:Math.round(P.ro*1000)+'mm', c:'#FFA502'},
+    {n:'Ground clearance', v:Math.round(P.gc*1000)+'mm', c:'#FFA502'},
+    {n:'Wheel radius', v:Math.round(P.wrad*1000)+'mm', c:'#2ED573'},
+    {n:'Track width', v:Math.round(P.tw*1000)+'mm', c:'#2ED573'},
+  ];
+
+  ftParams.innerHTML = paramList.map(p =>
+    `<div class="ft-item"><span class="ico" style="color:${p.c}">◆</span><span class="nm">${p.n}</span><span class="val">${p.v}</span></div>`
+  ).join('');
+}
+
+// ============================================================
+// PAINT COLOURS
+// ============================================================
+
+const colors = [
+  {n:'Ford Blue',h:'#003478'},{n:'Grabber Blue',h:'#0071ce'},{n:'Race Red',h:'#8b1a1a'},
+  {n:'British Green',h:'#1a4a2a'},{n:'Pearl White',h:'#e8e4df'},{n:'Jet Black',h:'#0a0a0a'},
+  {n:'Silver',h:'#8a8a8a'},{n:'Orange',h:'#d4611a'},{n:'Purple',h:'#4a1a8a'},{n:'Gold',h:'#b8941a'}
+];
+const csw = document.getElementById('color-sw');
+colors.forEach((c,i)=>{
+  const s=document.createElement('div');
+  s.style.cssText=`width:20px;height:20px;border-radius:4px;cursor:pointer;background:${c.h};border:2px solid ${i===0?'#fff':'transparent'};transition:all .1s`;
+  s.title=c.n;
+  s.onclick=()=>{csw.querySelectorAll('div').forEach(d=>d.style.borderColor='transparent');s.style.borderColor='#fff';carMat.color.set(c.h);};
+  csw.appendChild(s);
+});
+
+// ============================================================
+// CAMERA & INTERACTION
+// ============================================================
+
+let mode = 'orbit';
+let wireVisible = false;
+let orb = false, os = {x:0,y:0};
+let sph = {t:0.6, p:1.2, r:6};
+let tgt = new THREE.Vector3(0, 0.7, 0);
+
+function upCam(){
+  const sp=Math.sin(sph.p);
+  cam.position.set(tgt.x+sph.r*sp*Math.sin(sph.t),tgt.y+sph.r*Math.cos(sph.p),tgt.z+sph.r*sp*Math.cos(sph.t));
+  cam.lookAt(tgt);
+}
+upCam();
+
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('#tbar .tb').forEach(b=>b.classList.remove('on'));
+  event.target.closest('.tb').classList.add('on');
+}
+
+function toggleWire(){wireVisible=!wireVisible;if(wireMesh)wireMesh.visible=wireVisible;}
+
+canvas.addEventListener('pointerdown',e=>{
+  if(e.button===2||e.button===0&&mode==='orbit'){orb=true;os={x:e.clientX,y:e.clientY};}
+});
+canvas.addEventListener('pointermove',e=>{
+  if(orb){
+    sph.t-=(e.clientX-os.x)*0.005;
+    sph.p=Math.max(0.3,Math.min(2.5,sph.p+(e.clientY-os.y)*0.005));
+    os={x:e.clientX,y:e.clientY};upCam();
+  }
+});
+canvas.addEventListener('pointerup',()=>{orb=false;});
+canvas.addEventListener('wheel',e=>{sph.r=Math.max(2,Math.min(20,sph.r+e.deltaY*0.004));upCam();});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+
+// ============================================================
+// INIT & RENDER
+// ============================================================
+
+resize();
+buildCar();
+updateFeatureTree();
+window.addEventListener('resize', () => { resize(); });
+
+let fc=0,lt=performance.now();
+function animate(){
+  requestAnimationFrame(animate);
+  R.render(S,cam);
+  fc++;const n=performance.now();
+  if(n-lt>500){
+    document.getElementById('tinfo').innerHTML=
+      `SubD Level 1 — <span id="tricount">${document.getElementById('tricount')?.textContent||'—'}</span> tris — ${Math.round(fc/((n-lt)/1000))} fps`;
+    fc=0;lt=n;
+  }
+}
+animate();
+</script>
+</body>
+</html>

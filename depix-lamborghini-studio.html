@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Depix VR Studio — Parametric Design</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0A0A0A;color:#fff;font-family:'Inter',sans-serif;overflow:hidden;height:100vh}
+canvas{display:block;position:fixed;top:0;left:0;width:100%;height:100%;cursor:crosshair}
+
+#load{position:fixed;top:0;left:0;right:0;bottom:0;background:#0A0A0A;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200}
+#load .lg{font-size:20px;font-weight:700;letter-spacing:.2em;margin-bottom:16px}
+#load .lg em{font-style:normal;color:#6C63FF;font-size:10px;padding:2px 6px;border:1px solid #6C63FF;border-radius:3px;margin-left:6px}
+#load .br{width:200px;height:3px;background:#1a1a1a;border-radius:2px;overflow:hidden;margin-bottom:8px}
+#load .fl{height:100%;background:linear-gradient(90deg,#6C63FF,#4ECDC4);width:0%;transition:width .3s}
+#load .tx{font-size:11px;color:#555}
+
+#hud{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:10}
+
+/* Left panel - Feature Tree + Constraints */
+#lp{position:absolute;left:0;top:0;bottom:0;width:240px;background:rgba(8,8,10,.97);border-right:1px solid #1a1a1a;pointer-events:auto;display:flex;flex-direction:column;overflow:hidden}
+#lp .hd{padding:10px 14px;border-bottom:1px solid #1a1a1a;display:flex;align-items:center;gap:6px}
+#lp .hd .logo{font-size:13px;font-weight:700;letter-spacing:.16em}
+#lp .hd em{font-style:normal;color:#6C63FF;font-size:8px;font-weight:600;padding:1px 4px;border:1px solid #6C63FF;border-radius:2px}
+#lp .bd{flex:1;overflow-y:auto;padding:0}
+#lp .bd::-webkit-scrollbar{width:3px}
+#lp .bd::-webkit-scrollbar-thumb{background:#222;border-radius:2px}
+
+/* Right panel - Materials */
+#rp{position:absolute;right:0;top:0;bottom:0;width:210px;background:rgba(8,8,10,.97);border-left:1px solid #1a1a1a;pointer-events:auto;overflow-y:auto}
+#rp::-webkit-scrollbar{width:3px}
+#rp::-webkit-scrollbar-thumb{background:#222;border-radius:2px}
+#rp .hd{padding:10px 12px;border-bottom:1px solid #1a1a1a;font-size:10px;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.1em}
+
+.sh{font-size:9px;font-weight:600;color:#3a3a3a;text-transform:uppercase;letter-spacing:.12em;padding:10px 14px 4px}
+.sl{display:flex;align-items:center;gap:4px;padding:1px 14px}
+.sl label{font-size:9px;color:#555;min-width:52px}
+.sl input[type=range]{flex:1;accent-color:#6C63FF;height:3px}
+.sl .v{font-family:'JetBrains Mono',monospace;font-size:9px;color:#4ECDC4;min-width:32px;text-align:right}
+.bt{background:#111;border:1px solid #1e1e1e;color:#777;padding:5px 10px;border-radius:5px;font-size:10px;cursor:pointer;transition:all .1s;margin:2px 14px;text-align:left;font-family:'Inter',sans-serif;display:block;width:calc(100% - 28px)}
+.bt:hover{border-color:#6C63FF;color:#fff}
+.bt.on{background:#6C63FF;border-color:#6C63FF;color:#fff}
+.sw{display:flex;gap:3px;flex-wrap:wrap;padding:4px 14px}
+.sc{width:20px;height:20px;border-radius:4px;cursor:pointer;border:2px solid transparent;transition:all .1s}
+.sc:hover,.sc.on{border-color:#fff;transform:scale(1.15)}
+
+/* Feature tree items */
+.fi{display:flex;align-items:center;gap:6px;padding:6px 14px;font-size:11px;color:#666;cursor:pointer;transition:all .08s;border-left:3px solid transparent}
+.fi:hover{background:rgba(255,255,255,.03);color:#aaa}
+.fi.act{background:rgba(108,99,255,.08);color:#6C63FF;border-left-color:#6C63FF}
+.fi .ic{font-size:12px;width:16px;text-align:center;flex-shrink:0}
+.fi .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi .vl{font-family:'JetBrains Mono',monospace;font-size:9px;color:#4ECDC4}
+
+/* Constraint items with slider */
+.ci{padding:4px 14px 8px;border-bottom:1px solid #111}
+.ci-head{display:flex;align-items:center;gap:5px;font-size:10px;margin-bottom:3px}
+.ci-head .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.ci-head .name{flex:1;color:#888;font-weight:500}
+.ci-head .val{font-family:'JetBrains Mono',monospace;font-size:10px;color:#4ECDC4;font-weight:500}
+.ci-head .del{color:#333;cursor:pointer;font-size:12px;padding:0 4px}
+.ci-head .del:hover{color:#ff4444}
+.ci input[type=range]{width:100%;accent-color:#4ECDC4;height:3px;margin-top:2px}
+.ci .rng{display:flex;justify-content:space-between;font-size:7px;color:#2a2a2a;font-family:'JetBrains Mono',monospace}
+
+/* Mode indicator */
+#mode-ind{position:absolute;top:44px;left:50%;transform:translateX(-50%);background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.3);border-radius:8px;padding:6px 16px;pointer-events:none;display:none;text-align:center}
+#mode-ind .t{font-size:12px;font-weight:600;color:#6C63FF}
+#mode-ind .s{font-size:9px;color:#888;margin-top:2px}
+
+/* Toolbar */
+#tbar{position:absolute;top:0;left:240px;right:210px;height:38px;background:rgba(8,8,10,.97);border-bottom:1px solid #1a1a1a;display:flex;align-items:center;padding:0 10px;gap:5px;pointer-events:auto}
+.tb{background:#111;border:1px solid #1e1e1e;color:#666;padding:4px 10px;border-radius:5px;font-size:10px;cursor:pointer;font-family:'Inter',sans-serif;transition:all .1s}
+.tb:hover{border-color:#6C63FF;color:#fff}
+.tb.on{background:#6C63FF;border-color:#6C63FF;color:#fff}
+.tb-sep{width:1px;height:18px;background:#1a1a1a}
+#tbar .nfo{font-size:9px;color:#333;margin-left:auto;font-family:'JetBrains Mono',monospace}
+
+/* Bottom bar */
+#bbar{position:absolute;bottom:0;left:240px;right:210px;height:24px;background:rgba(8,8,10,.97);border-top:1px solid #1a1a1a;display:flex;align-items:center;padding:0 10px;gap:10px;font-size:8px;color:#333;pointer-events:auto}
+#bbar b{color:#444}
+#bbar .g{color:#2ED573;display:flex;align-items:center;gap:4px;margin-left:auto;font-size:8px}
+#bbar .gd{width:4px;height:4px;border-radius:50%;background:#2ED573}
+
+/* Crosshair cursor overlay */
+#cursor-info{position:fixed;pointer-events:none;z-index:50;background:rgba(10,10,10,.9);border:1px solid #333;border-radius:5px;padding:3px 8px;font-size:9px;color:#888;display:none;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div id="load">
+<div class="lg">DEPIX <em>PARAMETRIC</em></div>
+<div class="br"><div class="fl" id="lfl"></div></div>
+<div class="tx" id="ltx">Loading...</div>
+</div>
+
+<canvas id="c"></canvas>
+
+<div id="hud">
+<div id="tbar">
+<button class="tb on" onclick="setMode('select')">👆 Select feature</button>
+<button class="tb" onclick="setMode('measure')">📐 Add dimension</button>
+<button class="tb" onclick="setMode('orbit')">🔄 Orbit</button>
+<button class="tb" onclick="setMode('pan')">✋ Pan</button>
+<div class="tb-sep"></div>
+<button class="tb" onclick="SP=!SP">🔁 Spin</button>
+<button class="tb" onclick="togWire()">◻️ Wire</button>
+<button class="tb" onclick="doScreenshot()">📸</button>
+<span class="nfo" id="nfo">Loading model...</span>
+</div>
+
+<div id="lp">
+<div class="hd"><span class="logo">DEPIX</span> <em>PARAMETRIC</em></div>
+<div class="bd">
+  <div class="sh">Construction tree</div>
+  <div class="fi act"><span class="ic">🏎️</span><span class="nm">Lamborghini Fenomeno</span><span class="vl">GLB</span></div>
+  <div id="stree"></div>
+
+  <div class="sh">Defined constraints</div>
+  <div id="constraints">
+    <div style="padding:8px 14px;font-size:10px;color:#333;font-style:italic">Click "Add dimension" then click two points on the model to define a constraint</div>
+  </div>
+
+  <div class="sh">Global deformation</div>
+  <div class="sl"><label>Width</label><input type="range" min="60" max="140" value="100" id="dx" oninput="onGlobalDef()"><span class="v" id="dxv">1.00</span></div>
+  <div class="sl"><label>Height</label><input type="range" min="60" max="140" value="100" id="dy" oninput="onGlobalDef()"><span class="v" id="dyv">1.00</span></div>
+  <div class="sl"><label>Length</label><input type="range" min="60" max="140" value="100" id="dz" oninput="onGlobalDef()"><span class="v" id="dzv">1.00</span></div>
+  <div class="sl"><label>Taper F</label><input type="range" min="60" max="140" value="100" id="dtf" oninput="onGlobalDef()"><span class="v" id="dtfv">1.00</span></div>
+  <div class="sl"><label>Taper R</label><input type="range" min="60" max="140" value="100" id="dtr" oninput="onGlobalDef()"><span class="v" id="dtrv">1.00</span></div>
+  <div class="sl"><label>Roof</label><input type="range" min="60" max="140" value="100" id="drf" oninput="onGlobalDef()"><span class="v" id="drfv">1.00</span></div>
+
+  <div class="sh">View</div>
+  <button class="bt" onclick="togExplode()">💥 Explode view</button>
+  <button class="bt" onclick="resetAll()">🔄 Reset all</button>
+</div>
+</div>
+
+<div id="rp">
+<div class="hd">Materials</div>
+<div class="sh">Paint</div>
+<div class="sw" id="psw"></div>
+<div class="sh">Finish</div>
+<button class="bt on" onclick="setFin(0.8,0.25,this)">✨ Metallic</button>
+<button class="bt" onclick="setFin(0.1,0.85,this)">⬛ Matte</button>
+<button class="bt" onclick="setFin(0.5,0.05,this)">💎 Gloss</button>
+<button class="bt" onclick="setFin(1.0,0.02,this)">🪞 Chrome</button>
+<button class="bt" onclick="setFin(0.3,0.4,this)">🏎️ Carbon</button>
+<div class="sh">Metalness</div>
+<div class="sl"><label>Amount</label><input type="range" min="0" max="100" value="80" id="met" oninput="onMat()"><span class="v" id="metv">0.80</span></div>
+<div class="sh">Roughness</div>
+<div class="sl"><label>Amount</label><input type="range" min="0" max="100" value="25" id="rou" oninput="onMat()"><span class="v" id="rouv">0.25</span></div>
+<div class="sh">Environment</div>
+<button class="bt on" data-e="1" onclick="setEnv(0x111114,0x99aabb,0.6,0xfff5e0,1.8,1.3,this)">💡 Studio</button>
+<button class="bt" data-e="1" onclick="setEnv(0x0f0f12,0xffffff,0.7,0xffffff,2.2,1.5,this)">🏢 Showroom</button>
+<button class="bt" data-e="1" onclick="setEnv(0x1a0e05,0xff8844,0.5,0xff9944,2.5,1.6,this)">🌅 Golden hour</button>
+<button class="bt" data-e="1" onclick="setEnv(0x020210,0x2244aa,0.3,0x4466cc,0.6,0.5,this)">🌙 Night</button>
+<button class="bt" data-e="1" onclick="setEnv(0x0e1a0e,0x88aa77,0.5,0xfff4e0,1.8,1.2,this)">🌲 Forest</button>
+<div class="sh">Key light</div>
+<div class="sl"><label>Power</label><input type="range" min="0" max="300" value="180" id="kli" oninput="onLt()"><span class="v" id="kliv">1.80</span></div>
+<div class="sl"><label>Angle</label><input type="range" min="0" max="360" value="45" id="kla" oninput="onLt()"><span class="v" id="klav">45°</span></div>
+<div class="sh">Exposure</div>
+<div class="sl"><label>Amount</label><input type="range" min="30" max="300" value="130" id="exi" oninput="onExpo()"><span class="v" id="exiv">1.30</span></div>
+</div>
+
+<div id="mode-ind"><div class="t" id="mi-t"></div><div class="s" id="mi-s"></div></div>
+<div id="bbar">
+<span><b>Lamborghini Fenomeno 2025</b></span>
+<span><b>Tris:</b> <span id="tc">—</span></span>
+<span><b>Constraints:</b> <span id="cc">0</span></span>
+<span id="fpsd"><b>FPS:</b> —</span>
+<div class="g"><div class="gd"></div> Parametric solver</div>
+</div>
+</div>
+
+<div id="cursor-info"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+var MODE='select', SP=false;
+var model=null, allMeshes=[], origPos={};
+var wireOn=false, exploded=false;
+var constraints=[], constraintVisuals=[];
+var selectPointA=null, selectPointB=null;
+var pendingPointMesh=null;
+var hoverHighlight=null;
+var constraintIdCounter=0;
+var modelBounds={min:new THREE.Vector3(),max:new THREE.Vector3(),size:new THREE.Vector3()};
+
+// ============================================================
+// RENDERER
+// ============================================================
+var canvas=document.getElementById('c');
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.3;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+
+var scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0e0e12);
+var camera=new THREE.PerspectiveCamera(35,1,0.01,500);
+
+function doResize(){renderer.setSize(window.innerWidth,window.innerHeight);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();}
+doResize();window.addEventListener('resize',doResize);
+
+// ============================================================
+// LIGHTING
+// ============================================================
+var hemi=new THREE.HemisphereLight(0x99aabb,0x222211,0.6);scene.add(hemi);
+var keyLight=new THREE.DirectionalLight(0xfff5e0,1.8);keyLight.position.set(5,8,6);keyLight.castShadow=true;
+keyLight.shadow.mapSize.set(2048,2048);keyLight.shadow.camera.left=-6;keyLight.shadow.camera.right=6;
+keyLight.shadow.camera.top=4;keyLight.shadow.camera.bottom=-4;keyLight.shadow.bias=-0.0003;scene.add(keyLight);
+scene.add(new THREE.DirectionalLight(0x6688cc,0.5).translateX(-5).translateY(4).translateZ(-4));
+scene.add(new THREE.DirectionalLight(0xffcc88,0.8).translateX(-2).translateY(2).translateZ(-8));
+scene.add(new THREE.PointLight(0xffffff,0.4,30).translateY(8));
+
+// Ground
+var gnd=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({color:0x121215,roughness:0.9}));
+gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;scene.add(gnd);
+scene.add(new THREE.GridHelper(20,40,0x1a1a1e,0x141418).translateY(0.001));
+
+// Constraint point material
+var cpMat=new THREE.MeshBasicMaterial({color:0x4ECDC4});
+var cpMatPending=new THREE.MeshBasicMaterial({color:0xFFD93D});
+var cpGeo=new THREE.SphereGeometry(0.03,12,12);
+var constraintGroup=new THREE.Group();
+scene.add(constraintGroup);
+
+// ============================================================
+// CAMERA
+// ============================================================
+var sph={t:0.6,p:1.1,r:8},tgt=new THREE.Vector3(0,0.5,0);
+var orbiting=false,panning=false,ostart={x:0,y:0};
+
+function updateCam(){
+  var sp=Math.sin(sph.p);
+  camera.position.set(tgt.x+sph.r*sp*Math.sin(sph.t),tgt.y+sph.r*Math.cos(sph.p),tgt.z+sph.r*sp*Math.cos(sph.t));
+  camera.lookAt(tgt);
+}
+updateCam();
+
+// ============================================================
+// LOADING
+// ============================================================
+function lp(p,t){document.getElementById('lfl').style.width=p+'%';document.getElementById('ltx').textContent=t;}
+lp(5,'Loading GLTFLoader...');
+
+var gs=document.createElement('script');
+gs.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
+gs.onload=function(){lp(15,'Loading Lamborghini (29MB)...');
+  var loader=new THREE.GLTFLoader();
+  loader.load('car-model.glb',function(gltf){lp(85,'Processing...');onLoaded(gltf.scene);},
+  function(xhr){if(xhr.total){var p=Math.round(xhr.loaded/xhr.total*65)+15;lp(p,'Downloading... '+Math.round(xhr.loaded/1048576)+'MB');}},
+  function(err){console.error(err);lp(100,'Error — showing placeholder');onLoaded(makePlaceholder());});
+};
+gs.onerror=function(){lp(100,'CDN error — showing placeholder');onLoaded(makePlaceholder());};
+document.head.appendChild(gs);
+
+function makePlaceholder(){
+  var g=new THREE.Group();
+  var b=new THREE.Mesh(new THREE.BoxGeometry(2,0.6,4.5),new THREE.MeshStandardMaterial({color:0xF2C811,metalness:0.8,roughness:0.25}));
+  b.position.y=0.5;b.castShadow=true;g.add(b);
+  var c=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.5,2),new THREE.MeshStandardMaterial({color:0x111111,metalness:0.5,roughness:0.2}));
+  c.position.set(0,1.05,-0.3);c.castShadow=true;g.add(c);
+  [[1.05,0.3,-1.3],[-1.05,0.3,-1.3],[1.05,0.3,1.3],[-1.05,0.3,1.3]].forEach(function(p){
+    var w=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.15,16),new THREE.MeshStandardMaterial({color:0x111,metalness:0.7,roughness:0.3}));
+    w.rotation.z=Math.PI/2;w.position.set(p[0],p[1],p[2]);w.castShadow=true;g.add(w);});
+  return g;
+}
+
+function onLoaded(obj){
+  model=obj;
+  var box=new THREE.Box3().setFromObject(model);
+  var center=box.getCenter(new THREE.Vector3());
+  var size=box.getSize(new THREE.Vector3());
+  var maxDim=Math.max(size.x,size.y,size.z);
+  model.position.sub(center);
+  if(maxDim>8)model.scale.setScalar(5/maxDim);
+  else if(maxDim<0.5)model.scale.setScalar(3/maxDim);
+  var box2=new THREE.Box3().setFromObject(model);
+  model.position.y-=box2.min.y;
+  scene.add(model);
+
+  // Store mesh data
+  var triCount=0;
+  model.traverse(function(c){
+    if(c.isMesh){
+      allMeshes.push(c);c.castShadow=true;c.receiveShadow=true;
+      var pa=c.geometry.attributes.position;
+      if(pa)origPos[c.uuid]=new Float32Array(pa.array);
+      if(c.geometry.index)triCount+=c.geometry.index.count/3;
+      else if(pa)triCount+=pa.count/3;
+    }
+  });
+
+  // Model bounds for deformation
+  var fb=new THREE.Box3().setFromObject(model);
+  modelBounds.min.copy(fb.min);modelBounds.max.copy(fb.max);
+  fb.getSize(modelBounds.size);
+
+  // Scene tree
+  var stree=document.getElementById('stree');var cnt=0;
+  model.traverse(function(c){
+    if(c.isMesh&&cnt<20){
+      var d=document.createElement('div');d.className='fi';
+      d.innerHTML='<span class="ic">📐</span><span class="nm">'+(c.name||'part_'+cnt)+'</span><span class="vl">'+(c.geometry.index?Math.round(c.geometry.index.count/3):Math.round(c.geometry.attributes.position.count/3))+'</span>';
+      (function(mesh){d.onclick=function(){
+        document.querySelectorAll('.fi').forEach(function(f){f.classList.remove('act');});d.classList.add('act');
+        var om=mesh.material;mesh.material=new THREE.MeshBasicMaterial({color:0x6C63FF,wireframe:true});
+        setTimeout(function(){mesh.material=om;},600);
+      };})(c);
+      stree.appendChild(d);cnt++;
+    }
+  });
+
+  // Frame camera
+  sph.r=Math.max(modelBounds.size.x,modelBounds.size.y,modelBounds.size.z)*2.5;
+  tgt.copy(fb.getCenter(new THREE.Vector3()));updateCam();
+
+  document.getElementById('tc').textContent=Math.round(triCount).toLocaleString();
+  document.getElementById('nfo').textContent=allMeshes.length+' meshes — '+Math.round(triCount).toLocaleString()+' tris';
+  lp(100,'Ready');
+  setTimeout(function(){document.getElementById('load').style.display='none';},400);
+}
+
+// ============================================================
+// BENCH-STYLE CONSTRAINT SYSTEM
+// ============================================================
+
+var raycaster=new THREE.Raycaster();
+var mouse=new THREE.Vector2();
+var cursorInfo=document.getElementById('cursor-info');
+
+function setMode(m){
+  MODE=m;
+  document.querySelectorAll('#tbar .tb').forEach(function(b){b.classList.remove('on');});
+  event.target.closest('.tb').classList.add('on');
+
+  // Clear pending
+  if(pendingPointMesh){constraintGroup.remove(pendingPointMesh);pendingPointMesh=null;}
+  selectPointA=null;selectPointB=null;
+
+  var mi=document.getElementById('mode-ind');
+  if(m==='measure'){
+    mi.style.display='block';
+    document.getElementById('mi-t').textContent='Dimension mode';
+    document.getElementById('mi-s').textContent='Click point A on the model, then point B';
+    canvas.style.cursor='crosshair';
+  }else if(m==='select'){
+    mi.style.display='block';
+    document.getElementById('mi-t').textContent='Select feature';
+    document.getElementById('mi-s').textContent='Click on a surface to highlight it';
+    canvas.style.cursor='pointer';
+  }else{
+    mi.style.display='none';
+    canvas.style.cursor=m==='pan'?'grab':'default';
+  }
+  setTimeout(function(){mi.style.display='none';},3000);
+}
+
+// Mouse events
+canvas.addEventListener('pointerdown',function(e){
+  if(e.button===2||(e.button===0&&(MODE==='orbit'))){orbiting=true;ostart={x:e.clientX,y:e.clientY};return;}
+  if(e.button===0&&MODE==='pan'){panning=true;ostart={x:e.clientX,y:e.clientY};return;}
+
+  if(e.button!==0)return;
+  mouse.x=(e.clientX/innerWidth)*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;
+  raycaster.setFromCamera(mouse,camera);
+
+  if(MODE==='measure'){
+    var hits=raycaster.intersectObjects(allMeshes,false);
+    if(hits.length>0){
+      var pt=hits[0].point.clone();
+      if(!selectPointA){
+        // First point
+        selectPointA=pt;
+        pendingPointMesh=new THREE.Mesh(cpGeo,cpMatPending.clone());
+        pendingPointMesh.position.copy(pt);
+        pendingPointMesh.scale.setScalar(sph.r*0.15);
+        constraintGroup.add(pendingPointMesh);
+      }else{
+        // Second point — create constraint
+        selectPointB=pt;
+        createConstraint(selectPointA,selectPointB);
+        if(pendingPointMesh){constraintGroup.remove(pendingPointMesh);pendingPointMesh=null;}
+        selectPointA=null;selectPointB=null;
+      }
+    }
+  }else if(MODE==='select'){
+    var hits=raycaster.intersectObjects(allMeshes,false);
+    if(hits.length>0){
+      var mesh=hits[0].object;
+      // Highlight
+      var om=mesh.material;
+      mesh.material=new THREE.MeshBasicMaterial({color:0x4ECDC4,wireframe:true,transparent:true,opacity:0.8});
+      setTimeout(function(){mesh.material=om;},1000);
+      // Update tree
+      document.querySelectorAll('.fi').forEach(function(f){f.classList.remove('act');});
+      var items=document.querySelectorAll('.fi');
+      for(var i=0;i<items.length;i++){
+        if(items[i].querySelector('.nm')&&items[i].querySelector('.nm').textContent===(mesh.name||'')){
+          items[i].classList.add('act');break;
+        }
+      }
+    }
+  }
+});
+
+canvas.addEventListener('pointermove',function(e){
+  if(orbiting){sph.t-=(e.clientX-ostart.x)*0.004;sph.p=Math.max(0.2,Math.min(2.8,sph.p+(e.clientY-ostart.y)*0.004));ostart={x:e.clientX,y:e.clientY};updateCam();return;}
+  if(panning){var d=sph.r*0.003;var right=new THREE.Vector3();camera.getWorldDirection(right).cross(camera.up).normalize();
+    tgt.addScaledVector(right,-(e.clientX-ostart.x)*d);tgt.y+=(e.clientY-ostart.y)*d;ostart={x:e.clientX,y:e.clientY};updateCam();return;}
+
+  // Hover info
+  if(MODE==='measure'||MODE==='select'){
+    mouse.x=(e.clientX/innerWidth)*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;
+    raycaster.setFromCamera(mouse,camera);
+    var hits=raycaster.intersectObjects(allMeshes,false);
+    if(hits.length>0){
+      var p=hits[0].point;
+      cursorInfo.style.display='block';
+      cursorInfo.style.left=(e.clientX+14)+'px';
+      cursorInfo.style.top=(e.clientY-10)+'px';
+      if(MODE==='measure'&&selectPointA){
+        var dist=selectPointA.distanceTo(p);
+        cursorInfo.textContent=(dist*1000).toFixed(0)+'mm — click to set point B';
+        cursorInfo.style.borderColor='#4ECDC4';
+      }else if(MODE==='measure'){
+        cursorInfo.textContent='Click to set point A';
+        cursorInfo.style.borderColor='#FFD93D';
+      }else{
+        cursorInfo.textContent=hits[0].object.name||'surface';
+        cursorInfo.style.borderColor='#333';
+      }
+    }else{
+      cursorInfo.style.display='none';
+    }
+  }else{
+    cursorInfo.style.display='none';
+  }
+});
+
+canvas.addEventListener('pointerup',function(){orbiting=false;panning=false;});
+canvas.addEventListener('wheel',function(e){sph.r=Math.max(0.5,Math.min(30,sph.r+e.deltaY*0.003*sph.r));updateCam();},{passive:true});
+canvas.addEventListener('contextmenu',function(e){e.preventDefault();});
+
+// ============================================================
+// CREATE CONSTRAINT (the Bench workflow)
+// ============================================================
+
+var constraintColors=['#4ECDC4','#6C63FF','#FFA502','#FF6B6B','#2ED573','#FFD93D','#A55EEA','#45AAF2'];
+var constraintNames=['Dimension','Wheelbase','Track width','Overhang F','Overhang R','Belt line','Roof span','Feature line',
+  'Shoulder','Section A','Section B','Profile','Chord','Span','Height','Width'];
+
+function createConstraint(ptA,ptB){
+  var id=constraintIdCounter++;
+  var dist=ptA.distanceTo(ptB);
+  var color=constraintColors[id%constraintColors.length];
+  var name=constraintNames[id%constraintNames.length]+' '+(id+1);
+
+  // Visual: two spheres + line + label
+  var sA=new THREE.Mesh(cpGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(color)}));
+  sA.position.copy(ptA);sA.scale.setScalar(sph.r*0.12);constraintGroup.add(sA);
+
+  var sB=new THREE.Mesh(cpGeo,new THREE.MeshBasicMaterial({color:new THREE.Color(color)}));
+  sB.position.copy(ptB);sB.scale.setScalar(sph.r*0.12);constraintGroup.add(sB);
+
+  var lineGeo=new THREE.BufferGeometry().setFromPoints([ptA,ptB]);
+  var lineMat=new THREE.LineBasicMaterial({color:new THREE.Color(color),transparent:true,opacity:0.7});
+  var line=new THREE.Line(lineGeo,lineMat);constraintGroup.add(line);
+
+  // Midpoint label — small sphere
+  var mid=ptA.clone().add(ptB).multiplyScalar(0.5);
+  var labelSphere=new THREE.Mesh(new THREE.SphereGeometry(0.015,8,8),new THREE.MeshBasicMaterial({color:new THREE.Color(color)}));
+  labelSphere.position.copy(mid);labelSphere.scale.setScalar(sph.r*0.15);constraintGroup.add(labelSphere);
+
+  // Direction for deformation
+  var dir=ptB.clone().sub(ptA).normalize();
+  var axis='z'; // determine dominant axis
+  if(Math.abs(dir.x)>Math.abs(dir.y)&&Math.abs(dir.x)>Math.abs(dir.z))axis='x';
+  else if(Math.abs(dir.y)>Math.abs(dir.z))axis='y';
+
+  var constraint={
+    id:id, name:name, color:color,
+    ptA:ptA.clone(), ptB:ptB.clone(),
+    baseDist:dist, currentDist:dist,
+    axis:axis, dir:dir,
+    visuals:[sA,sB,line,labelSphere]
+  };
+  constraints.push(constraint);
+
+  // Build UI
+  rebuildConstraintUI();
+  document.getElementById('cc').textContent=constraints.length;
+}
+
+function rebuildConstraintUI(){
+  var container=document.getElementById('constraints');
+  container.innerHTML='';
+
+  constraints.forEach(function(con){
+    var div=document.createElement('div');div.className='ci';
+    var minVal=Math.round(con.baseDist*500);
+    var maxVal=Math.round(con.baseDist*1500);
+    var curVal=Math.round(con.currentDist*1000);
+
+    div.innerHTML='<div class="ci-head">'+
+      '<div class="dot" style="background:'+con.color+'"></div>'+
+      '<span class="name">'+con.name+'</span>'+
+      '<span class="val" id="cv-'+con.id+'">'+curVal+'mm</span>'+
+      '<span class="del" onclick="deleteConstraint('+con.id+')">✕</span>'+
+      '</div>'+
+      '<input type="range" min="'+minVal+'" max="'+maxVal+'" value="'+curVal+'" oninput="onConstraintSlider('+con.id+',this.value)">'+
+      '<div class="rng"><span>'+minVal+'mm</span><span>'+maxVal+'mm</span></div>';
+    container.appendChild(div);
+  });
+
+  // Add feature tree entries
+  var stree=document.getElementById('stree');
+  // Remove old constraint entries
+  var old=stree.querySelectorAll('.constraint-entry');
+  old.forEach(function(o){o.remove();});
+
+  constraints.forEach(function(con){
+    var d=document.createElement('div');
+    d.className='fi constraint-entry';
+    d.innerHTML='<span class="ic" style="color:'+con.color+'">◆</span><span class="nm">'+con.name+'</span><span class="vl">'+Math.round(con.currentDist*1000)+'mm</span>';
+    d.onclick=function(){
+      // Flash the constraint line
+      con.visuals.forEach(function(v){
+        if(v.material)v.material.opacity=1;
+      });
+      setTimeout(function(){
+        con.visuals.forEach(function(v){
+          if(v.material&&v.material.opacity!==undefined)v.material.opacity=0.7;
+        });
+      },500);
+    };
+    stree.appendChild(d);
+  });
+}
+
+function deleteConstraint(id){
+  var idx=-1;
+  for(var i=0;i<constraints.length;i++){if(constraints[i].id===id){idx=i;break;}}
+  if(idx===-1)return;
+  constraints[idx].visuals.forEach(function(v){constraintGroup.remove(v);});
+  constraints.splice(idx,1);
+  rebuildConstraintUI();
+  document.getElementById('cc').textContent=constraints.length;
+  applyAllDeformations();
+}
+
+function onConstraintSlider(id,val){
+  var con=null;
+  for(var i=0;i<constraints.length;i++){if(constraints[i].id===id){con=constraints[i];break;}}
+  if(!con)return;
+
+  var newDist=val/1000;
+  con.currentDist=newDist;
+  document.getElementById('cv-'+id).textContent=Math.round(val)+'mm';
+
+  // Update visual line
+  var scale=newDist/con.baseDist;
+  var mid=con.ptA.clone().add(con.ptB).multiplyScalar(0.5);
+  var newA=mid.clone().add(con.ptA.clone().sub(mid).multiplyScalar(scale));
+  var newB=mid.clone().add(con.ptB.clone().sub(mid).multiplyScalar(scale));
+
+  con.visuals[0].position.copy(newA);
+  con.visuals[1].position.copy(newB);
+  var pts=[newA,newB];
+  con.visuals[2].geometry.dispose();
+  con.visuals[2].geometry=new THREE.BufferGeometry().setFromPoints(pts);
+
+  // Update feature tree value
+  var entries=document.querySelectorAll('.constraint-entry');
+  entries.forEach(function(e){
+    if(e.querySelector('.nm')&&e.querySelector('.nm').textContent===con.name){
+      e.querySelector('.vl').textContent=Math.round(val)+'mm';
+    }
+  });
+
+  applyAllDeformations();
+}
+
+// ============================================================
+// DEFORMATION ENGINE
+// ============================================================
+
+function applyAllDeformations(){
+  // Read global deform values
+  var dx=+document.getElementById('dx').value/100;
+  var dy=+document.getElementById('dy').value/100;
+  var dz=+document.getElementById('dz').value/100;
+  var tf=+document.getElementById('dtf').value/100;
+  var tr=+document.getElementById('dtr').value/100;
+  var rf=+document.getElementById('drf').value/100;
+
+  allMeshes.forEach(function(mesh){
+    var orig=origPos[mesh.uuid];if(!orig)return;
+    var pos=mesh.geometry.attributes.position;
+    var arr=pos.array;
+
+    // Get mesh-local bounds from original
+    var minZ=1e9,maxZ=-1e9,maxY=-1e9;
+    for(var i=0;i<orig.length;i+=3){
+      if(orig[i+2]<minZ)minZ=orig[i+2];
+      if(orig[i+2]>maxZ)maxZ=orig[i+2];
+      if(orig[i+1]>maxY)maxY=orig[i+1];
+    }
+    var zR=maxZ-minZ||1;var midZ=(minZ+maxZ)/2;
+
+    for(var i=0;i<orig.length;i+=3){
+      var x=orig[i],y=orig[i+1],z=orig[i+2];
+      var worldPt=new THREE.Vector3(x,y,z);
+      if(model)model.localToWorld(worldPt);
+
+      // Global deformation
+      x*=dx; y*=dy; z*=dz;
+      var zN=(z-midZ)/zR;
+      if(zN<0)x*=1+(tf-1)*Math.abs(zN)*2;
+      if(zN>0)x*=1+(tr-1)*zN*2;
+      if(maxY>0){var yN=orig[i+1]/maxY;if(yN>0.5)y=orig[i+1]*dy*(1+(rf-1)*(yN-0.5)*2);}
+
+      // Constraint-based deformation
+      for(var ci=0;ci<constraints.length;ci++){
+        var con=constraints[ci];
+        var scale=con.currentDist/con.baseDist;
+        if(Math.abs(scale-1)<0.001)continue;
+
+        // Determine influence based on proximity to constraint axis
+        var mid2=con.ptA.clone().add(con.ptB).multiplyScalar(0.5);
+        var halfLen=con.baseDist/2;
+
+        // Project vertex onto constraint direction
+        var toVert=worldPt.clone().sub(mid2);
+        var along=toVert.dot(con.dir);
+        var perpDist=toVert.clone().sub(con.dir.clone().multiplyScalar(along)).length();
+
+        // Influence falls off with perpendicular distance
+        var influence=Math.max(0,1-perpDist/(halfLen*3));
+        influence=influence*influence; // quadratic falloff
+
+        if(influence>0.01){
+          // Scale along constraint axis
+          var delta=(scale-1)*influence;
+          if(con.axis==='x')x+=orig[i]*delta;
+          else if(con.axis==='y')y+=orig[i+1]*delta;
+          else z+=orig[i+2]*delta;
+        }
+      }
+
+      arr[i]=x;arr[i+1]=y;arr[i+2]=z;
+    }
+    pos.needsUpdate=true;
+    mesh.geometry.computeVertexNormals();
+    mesh.geometry.computeBoundingSphere();
+  });
+}
+
+function onGlobalDef(){
+  ['dx','dy','dz','dtf','dtr','drf'].forEach(function(id){
+    document.getElementById(id+'v').textContent=(+document.getElementById(id).value/100).toFixed(2);
+  });
+  applyAllDeformations();
+}
+
+// ============================================================
+// MATERIAL & ENVIRONMENT
+// ============================================================
+var paints=[
+  {n:'Lambo Yellow',h:'#F2C811'},{n:'Arancio',h:'#FF6B00'},{n:'Verde Mantis',h:'#44CC44'},
+  {n:'Blu Le Mans',h:'#003478'},{n:'Rosso Mars',h:'#CC1111'},{n:'Nero',h:'#0a0a0a'},
+  {n:'Bianco',h:'#e8e4df'},{n:'Grigio',h:'#6a6a6a'},{n:'Viola',h:'#6B1A8a'},
+  {n:'Grabber Blue',h:'#0071ce'},{n:'Gold',h:'#b8941a'},{n:'Arctic',h:'#c0d4e4'}
+];
+var psw=document.getElementById('psw');
+paints.forEach(function(p,i){
+  var s=document.createElement('div');s.className='sc'+(i===0?' on':'');s.style.background=p.h;s.title=p.n;
+  s.onclick=function(){psw.querySelectorAll('.sc').forEach(function(x){x.classList.remove('on');});s.classList.add('on');
+    allMeshes.forEach(function(m){if(m.material&&!Array.isArray(m.material)){m.material=m.material.clone();m.material.color.set(p.h);}});};
+  psw.appendChild(s);
+});
+
+function onMat(){
+  var m=+document.getElementById('met').value/100,r=+document.getElementById('rou').value/100;
+  document.getElementById('metv').textContent=m.toFixed(2);document.getElementById('rouv').textContent=r.toFixed(2);
+  allMeshes.forEach(function(mesh){if(mesh.material&&!Array.isArray(mesh.material)){mesh.material.metalness=m;mesh.material.roughness=r;}});
+}
+function setFin(m,r,btn){
+  document.querySelectorAll('#rp .bt').forEach(function(b){if(!b.dataset.e)b.classList.remove('on');});
+  if(btn)btn.classList.add('on');
+  document.getElementById('met').value=m*100;document.getElementById('rou').value=r*100;onMat();
+}
+function setEnv(bg,h1,hi,kc,ki,ex,btn){
+  document.querySelectorAll('[data-e]').forEach(function(b){b.classList.remove('on');});
+  if(btn)btn.classList.add('on');
+  scene.background.set(bg);hemi.color.set(h1);hemi.intensity=hi;
+  keyLight.color.set(kc);keyLight.intensity=ki;renderer.toneMappingExposure=ex;
+  document.getElementById('exi').value=ex*100;document.getElementById('exiv').textContent=ex.toFixed(2);
+}
+function onLt(){
+  var ki=+document.getElementById('kli').value/100;var ang=+document.getElementById('kla').value*Math.PI/180;
+  keyLight.intensity=ki;keyLight.position.set(Math.cos(ang)*8,6,Math.sin(ang)*8);
+  document.getElementById('kliv').textContent=ki.toFixed(2);document.getElementById('klav').textContent=Math.round(+document.getElementById('kla').value)+'°';
+}
+function onExpo(){var e=+document.getElementById('exi').value/100;renderer.toneMappingExposure=e;document.getElementById('exiv').textContent=e.toFixed(2);}
+
+// ============================================================
+// VIEW TOGGLES
+// ============================================================
+function togWire(){wireOn=!wireOn;allMeshes.forEach(function(m){if(m.material)m.material.wireframe=wireOn;});}
+function togExplode(){
+  exploded=!exploded;
+  allMeshes.forEach(function(c){
+    if(exploded){var ctr=new THREE.Vector3();c.geometry.computeBoundingBox();
+      c.geometry.boundingBox.getCenter(ctr);c.userData._eo=ctr.clone().multiplyScalar(0.3);c.position.add(c.userData._eo);}
+    else if(c.userData._eo){c.position.sub(c.userData._eo);delete c.userData._eo;}
+  });
+}
+function resetAll(){
+  ['dx','dy','dz','dtf','dtr','drf'].forEach(function(id){document.getElementById(id).value=100;});
+  onGlobalDef();
+  // Remove all constraints
+  while(constraints.length>0)deleteConstraint(constraints[0].id);
+}
+function doScreenshot(){renderer.render(scene,camera);canvas.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='depix-'+Date.now()+'.png';a.click();});}
+
+// ============================================================
+// RENDER
+// ============================================================
+var frameCount=0,lastTime=performance.now();
+function animate(){
+  requestAnimationFrame(animate);
+  if(SP&&model)model.rotation.y+=0.003;
+  renderer.render(scene,camera);
+  frameCount++;var now=performance.now();
+  if(now-lastTime>500){document.getElementById('fpsd').innerHTML='<b>FPS:</b> '+Math.round(frameCount/((now-lastTime)/1000));frameCount=0;lastTime=now;}
+}
+animate();
+</script>
+</body>
+</html>
